@@ -8,6 +8,7 @@ const { Like } = require('typeorm');
 const { AppDataSource } = require('../data-source');
 const { CategorySchema } = require('../entity/Category');
 const { Product, ProductSchema } = require('../entity/Product');
+const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -94,7 +95,7 @@ router.get('/:id', async (req, res) => {
 });
 
 // POST /api/products - create a product
-router.post('/', async (req, res) => {
+router.post('/', authenticate, requireRole('store'), async (req, res) => {
     const { product, errors } = await buildProductFromBody(req.body);
     if (errors) {
         return res.status(400).json({ errors });
@@ -103,7 +104,7 @@ router.post('/', async (req, res) => {
 });
 
 // PUT /api/products/:id - replace a product's details (send every field, like POST)
-router.put('/:id', async (req, res) => {
+router.put('/:id', authenticate, requireRole('store'), async (req, res) => {
     const productId = Number(req.params.id);
 
     const existingProduct = await AppDataSource.getRepository(ProductSchema).findOneBy({ id: productId });
@@ -122,7 +123,7 @@ router.put('/:id', async (req, res) => {
 });
 
 // DELETE /api/products/:id - remove a product
-router.delete('/:id', async (req, res) => {
+router.delete('/:id', authenticate, requireRole('store'), async (req, res) => {
     const result = await AppDataSource.getRepository(ProductSchema).delete({ id: Number(req.params.id) });
     if (result.affected === 0) {
         return res.status(404).json({ error: 'Product not found' });

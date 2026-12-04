@@ -6,6 +6,7 @@ const express = require('express');
 const { validate } = require('class-validator');
 const { AppDataSource } = require('../data-source');
 const { Category, CategorySchema } = require('../entity/Category');
+const { authenticate, requireRole } = require('../middleware/auth');
 
 const router = express.Router();
 
@@ -18,7 +19,7 @@ router.get('/', async (req, res) => {
 });
 
 // POST /api/categories - create a category from { "name": "Dairy" }
-router.post('/', async (req, res) => {
+router.post('/', authenticate, requireRole('store'), async (req, res) => {
     const newCategory = Object.assign(new Category(), { name: req.body.name });
 
     // Check the class-validator rules from the entity
