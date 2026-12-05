@@ -8,6 +8,7 @@ const { DataSource } = require('typeorm');
 const { CategorySchema } = require('./entity/Category');
 const { ProductSchema } = require('./entity/Product');
 const { UserSchema } = require('./entity/User');
+const { ReviewSchema } = require('./entity/Review');
 
 const AppDataSource = new DataSource({
     type: 'mysql',
@@ -18,7 +19,7 @@ const AppDataSource = new DataSource({
     database: process.env.DB_NAME || 'SearchNGoAPI',
     // Builds and updates the tables from the entities. Fine for development.
     synchronize: true,
-    entities: [CategorySchema, ProductSchema, UserSchema]
+    entities: [CategorySchema, ProductSchema, UserSchema, ReviewSchema]
 });
 
 module.exports = { AppDataSource };

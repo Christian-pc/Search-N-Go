@@ -9,6 +9,7 @@ const { AppDataSource } = require('./data-source');
 const categoryRoutes = require('./routes/categories');
 const productRoutes = require('./routes/products');
 const authRoutes = require('./routes/auth');
+const reviewRoutes = require('./routes/reviews');
 
 const app = express();
 
@@ -19,6 +20,7 @@ app.use(express.json());
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
 app.use('/api/auth', authRoutes);
+app.use('/api/reviews', reviewRoutes);
 
 // Any URL that matched nothing above
 app.use((req, res) => {
