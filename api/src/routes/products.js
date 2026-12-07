@@ -21,6 +21,16 @@ router.param('id', (req, res, next, id) => {
 });
 
 /**
+ * Cleans the image link from a request body. A missing or blank link means "no image" (null),
+ * and anything that isn't text is passed along so the validation rules can reject it.
+ */
+function cleanImageUrl(imageUrl) {
+    if (imageUrl === undefined || imageUrl === null) return null;
+    if (typeof imageUrl !== 'string') return imageUrl;
+    return imageUrl.trim() || null;
+}
+
+/**
  * Builds a Product from a request body and checks it.
  * Returns { product } when valid, or { errors } with a list of messages.
  */

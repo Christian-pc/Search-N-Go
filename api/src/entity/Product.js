@@ -3,7 +3,7 @@
  * Defines the table columns (TypeORM) and the validation rules (class-validator).
  */
 const { EntitySchema } = require('typeorm');
-const { IsInt, IsNotEmpty, IsNumber, IsOptional, Length, Min } = require('class-validator');
+const { IsInt, IsNotEmpty, IsNumber, IsOptional, IsUrl, Length, MaxLength, Min } = require('class-validator');
 
 // Plain class that TypeORM fills with row data and class-validator checks
 class Product {}
@@ -19,6 +19,14 @@ IsNotEmpty({ message: 'Brand name is required' })(Product.prototype, 'brandName'
 Length(1, 100, { message: 'Brand name must be 1 to 100 characters' })(Product.prototype, 'brandName');
 
 IsOptional()(Product.prototype, 'description');
+
+// The image is optional, but when given it must be a full http or https link
+IsOptional()(Product.prototype, 'imageUrl');
+IsUrl(
+    { protocols: ['http', 'https'], require_protocol: true },
+    { message: 'Image must be a full link starting with http:// or https://' }
+)(Product.prototype, 'imageUrl');
+MaxLength(255, { message: 'Image link must be 255 characters or fewer' })(Product.prototype, 'imageUrl');
 
 IsNumber({ maxDecimalPlaces: 2 }, { message: 'Price must be a number with at most 2 decimals' })(Product.prototype, 'price');
 Min(0, { message: 'Price cannot be negative' })(Product.prototype, 'price');
@@ -36,6 +44,7 @@ const ProductSchema = new EntitySchema({
         name: { type: 'varchar', length: 150 },
         brandName: { type: 'varchar', length: 100 },
         description: { type: 'text', nullable: true },
+        imageUrl: { type: 'varchar', length: 255, nullable: true },
         price: {
             type: 'decimal',
             precision: 10,
