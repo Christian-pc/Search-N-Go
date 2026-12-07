@@ -3,7 +3,7 @@ const API_URL = 'http://localhost:3001/api'
 
 // Log in an existing user
 export async function loginUser(email, password) {
-  const response = await fetch(`${API_URL}/auth/login`, {
+  const response = await fetch(`${API_URL}/auth/login`, {  // Send a POST request to the backend login endpoint
     method: 'POST',
     headers: {
       'Content-Type': 'application/json'
@@ -11,8 +11,10 @@ export async function loginUser(email, password) {
     body: JSON.stringify({ email, password })
   })
 
-  const data = await response.json()
+  const data = await response.json()      // Wait for the backend response and convert it into a JavaScript object
 
+
+   // Check if the login request was unsuccessful
   if (!response.ok) {
     throw new Error(data.error || 'Login failed')
   }
@@ -35,6 +37,8 @@ export async function registerUser(userDetails) {
 
   const data = await response.json()
 
+
+  // Check if the registration request was unsuccessful
   if (!response.ok) {
     throw new Error(
       data.errors?.join(', ') || data.error || 'Registration failed'

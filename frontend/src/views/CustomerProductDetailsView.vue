@@ -2,7 +2,7 @@
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
-import ProductReviews from '@/components/ProductReviews.vue'
+import CustomerProductReviews from '@/components/CustomerProductReviews.vue'
 import { addToCart as addCartItem, getCart } from '../Services/cartService'
 
 
@@ -360,7 +360,7 @@ onMounted(() => {
 
         <!-- Product Reviews -->
         <section class="reviews-section">
-          <ProductReviews :product-id="Number(product.id)" />
+          <CustomerProductReviews :product-id="Number(product.id)" />
         </section>
 
       </template>
@@ -370,4 +370,4 @@ onMounted(() => {
 </template>
 
 <!--css link -->
-<style src="@/assets/ProductDetailsView.css" scoped></style>
+<style src="@/assets/CustomerProductDetailsView.css" scoped></style>

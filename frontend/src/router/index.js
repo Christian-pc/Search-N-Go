@@ -17,7 +17,7 @@ import RegisterView from '../views/RegisterView.vue'
 import StoreDashboardView from '../views/StoreDashboardView.vue'
 import CustomerDashboardView from '../views/CustomerDashboardView.vue'
 import AddProductView from '../views/AddProductView.vue'
-import ProductDetailsView from '../views/ProductDetailsView.vue'
+import CustomerProductDetailsView from '../views/CustomerProductDetailsView.vue'
 import CartView from '../views/CartView.vue'
 import StoreProductDetailsView from '@/views/StoreProductDetailsView.vue'
 
@@ -59,7 +59,7 @@ const routes = [
   {
     path: '/products/:id',
     name: 'product-details',
-    component: ProductDetailsView,
+    component: CustomerProductDetailsView,
     meta: { requiresAuth: true }
   },
   {
