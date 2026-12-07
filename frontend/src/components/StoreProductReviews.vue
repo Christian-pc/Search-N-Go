@@ -1,3 +1,6 @@
+
+
+
 <script setup>
 import { ref, onMounted, watch } from 'vue'
 
@@ -200,6 +203,16 @@ watch(
 )
 </script>
 
+
+
+
+
+
+
+
+
+
+
 <template>
   <div class="store-reviews">
 
@@ -296,67 +309,6 @@ watch(
           <p class="review-comment">
             {{ getReviewComment(review) }}
           </p>
-
-        </div>
-
-        <div class="review-divider"></div>
-
-        <!-- Store's Existing Reply -->
-        <div
-          v-if="review.storeReply"
-          class="existing-reply"
-        >
-          <div class="reply-heading">
-            <i class="bi bi-shop"></i>
-            <strong>Store Response</strong>
-          </div>
-
-          <p>{{ review.storeReply }}</p>
-        </div>
-
-        <!-- Store Reply Form -->
-        <div class="reply-form">
-
-          <label :for="`reply-${review.id}`">
-            {{ review.storeReply ? 'Edit Your Response' : 'Reply to This Review' }}
-          </label>
-
-          <textarea
-            :id="`reply-${review.id}`"
-            v-model="replyTexts[review.id]"
-            rows="3"
-            placeholder="Write your response to this customer..."
-          ></textarea>
-
-          <div class="reply-actions">
-
-            <button
-              v-if="review.storeReply"
-              class="delete-reply-btn"
-              :disabled="submitting[review.id]"
-              @click="deleteReply(review)"
-            >
-              <i class="bi bi-trash"></i>
-              Delete
-            </button>
-
-            <button
-              class="send-reply-btn"
-              :disabled="submitting[review.id]"
-              @click="saveReply(review)"
-            >
-              <i class="bi bi-send"></i>
-
-              {{
-                submitting[review.id]
-                  ? 'Saving...'
-                  : review.storeReply
-                    ? 'Update Response'
-                    : 'Post Response'
-              }}
-            </button>
-
-          </div>
 
         </div>
 

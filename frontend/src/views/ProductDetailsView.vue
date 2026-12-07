@@ -123,6 +123,14 @@ onMounted(() => {
 })
 </script>
 
+
+
+
+
+
+
+<!-- vue html template-->
+
 <template>
   <div class="marketplace-page">
 
@@ -361,5 +369,5 @@ onMounted(() => {
   </div>
 </template>
 
-
+<!--css link -->
 <style src="@/assets/ProductDetailsView.css" scoped></style>

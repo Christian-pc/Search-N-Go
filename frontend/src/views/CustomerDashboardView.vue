@@ -9,12 +9,15 @@ const router = useRouter()
 
 const API_URL = 'http://localhost:3001/api'
 
-const products = ref([])
-const productRatings = ref({})
-const searchTerm = ref('')
-const loading = ref(false)
-const errorMessage = ref('')
-const customer = ref(null)
+
+// ref() makes each veriable reactive, so vue automatically updates the UI whenever its value changes.
+
+const products = ref([])         // stores the list of product retrieved from the API
+const productRatings = ref({})    // stores the rating for each product
+const searchTerm = ref('')          // stores the text endered by the customer in the search box
+const loading = ref(false)           // tracks whether the application is currently loading data            
+const errorMessage = ref('')          // stores an error message if something goes wrong    
+const customer = ref(null)             // stores information about the currently logged-in customer (null = no customer data yet)
 
 let searchTimeout = null
 
@@ -183,6 +186,18 @@ function logout() {
   router.push('/')
 }
 </script>
+
+
+
+
+
+
+
+
+
+
+
+<!-- vue html template-->
 
 <template>
   <div class="marketplace-page">
@@ -424,5 +439,6 @@ function logout() {
   </div>
 </template>
 
+<!--css link-->
 
 <style src="@/assets/customerDashboard.css" scoped></style>

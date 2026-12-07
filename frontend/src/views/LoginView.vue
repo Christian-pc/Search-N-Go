@@ -50,6 +50,8 @@ async function login() {
       throw new Error('The server did not return the user role.')
     }
 
+
+   // stores the return information. The application needs to know who is logged in when the user moves between pages.
     sessionStorage.setItem('token', data.token)
     sessionStorage.setItem('user', JSON.stringify(data.user))
 
@@ -69,6 +71,13 @@ async function login() {
 }
 </script>
 
+
+
+
+
+
+
+<!-- vue html template-->
 <template>
   <div class="login-container">
     <BCard class="login-card shadow">

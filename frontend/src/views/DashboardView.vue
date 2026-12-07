@@ -12,6 +12,14 @@ function logout() {
 }
 </script>
 
+
+
+
+
+
+
+<!-- vue html template-->
+
 <template>
   <div class="dashboard-container">
 

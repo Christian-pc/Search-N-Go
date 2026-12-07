@@ -13,9 +13,7 @@ import {
 } from 'bootstrap-vue-next'
 
 const router = useRouter()
-
 const API_URL = 'http://localhost:3001/api'
-
 const productCode = ref('')
 const name = ref('')
 const brandName = ref('')
@@ -31,6 +29,7 @@ const errorMessage = ref('')
 const successMessage = ref('')
 const loading = ref(false)
 const loadingCategories = ref(false)
+
 
 // Check store account access
 function checkStoreAccess() {
@@ -170,6 +169,20 @@ onMounted(() => {
   }
 })
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Vue template -->
 
 <template>
   <div class="product-page">
@@ -364,6 +377,9 @@ onMounted(() => {
     </div>
   </div>
 </template>
+
+
+<!-- css link-->
 
 <style src="@/assets/AddProductView.css" scoped></style>
 

@@ -1,3 +1,5 @@
+<--JavaScript(Vue.js logic) -->
+
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue'
@@ -182,6 +184,25 @@ onUnmounted(() => {
   clearTimeout(searchTimer)
 })
 </script>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<--Vue html template-->
 
 <template>
   <div class="store-dashboard">
@@ -399,6 +420,8 @@ onUnmounted(() => {
   </div>
 </template>
 
+
+<!-- css link-->
 
 <style src="@/assets/StoreDashboard.css" scoped></style>
 

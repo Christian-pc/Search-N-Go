@@ -1,18 +1,37 @@
 
+<--JavaScript(Vue.js logic) -->
+
+
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
+
+// Import the component that displays product reviews
 import StoreProductReviews from '@/components/StoreProductReviews.vue'
 
+
+// Get information about the current URL( such as product id)
 const route = useRoute()
+
+// Used to navigate between different pages
 const router = useRouter()
+
 
 const API_URL = 'http://localhost:3001/api'
 
+// Store  the product information received from the API_URL
 const product = ref(null)
+
+// Tracks whether product information is loading
 const loading = ref(false)
+
+// Stores error message if something goes wrong.
 const errorMessage = ref('')
+
+// Stores the logged-in store owner's information
 const store = ref(null)
+
+
 
 // Load product details
 async function loadProductDetails() {
@@ -20,6 +39,7 @@ async function loadProductDetails() {
   errorMessage.value = ''
 
   try {
+
     const token = sessionStorage.getItem('token')
 
     const response = await fetch(
@@ -73,6 +93,24 @@ onMounted(() => {
 })
 </script>
 
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<--Vue html template-->
+
 <template>
   <div class="store-product-page">
 
@@ -113,7 +151,7 @@ onMounted(() => {
         <p>Loading product details...</p>
       </div>
 
-      <!-- Error -->
+      <!-- errorMessage -->
       <div v-else-if="errorMessage" class="error-message">
         <i class="bi bi-exclamation-circle"></i>
         <p>{{ errorMessage }}</p>
@@ -263,7 +301,7 @@ onMounted(() => {
           </div>
         </section>
 
-        <!-- Customer Reviews and Store Replies -->
+        <!-- Customer Reviews -->
         <section class="reviews-section">
 
           <StoreProductReviews
@@ -279,4 +317,8 @@ onMounted(() => {
   </div>
 </template>
 
+
+
+
+<!-- css link -->
 <style src="@/assets/StoreProductDetailsView.css" scoped></style>

@@ -1,4 +1,9 @@
 
+// this file controls navigation between pages. the router connects each url to its correspoinding view component. 
+// Vue Router decides which page to display, while the navigation guard checks whether the user is allowed to visit that page.
+// for example, when the user navigates to /register, the RegisterView component will be displayed.
+
+
 import { createRouter, createWebHistory } from 'vue-router'
 
 import LoginView from '../views/LoginView.vue'

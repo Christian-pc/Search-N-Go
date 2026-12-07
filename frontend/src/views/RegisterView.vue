@@ -66,6 +66,11 @@ async function handleRegister() {
 }
 </script>
 
+
+
+
+<!--vue html template-->
+
 <template>
   <div class="register-page">
     <BCard class="register-card shadow" body-class="p-4 p-md-5">
