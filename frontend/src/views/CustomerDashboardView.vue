@@ -2,6 +2,8 @@
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
+import { addToCart } from '../Services/cartService'
+
 
 const router = useRouter()
 
@@ -16,42 +18,23 @@ const customer = ref(null)
 
 let searchTimeout = null
 
-
-
-function addToCart(product) {
+// Add product to cart
+function handleAddToCart(product) {
   try {
-    const cart = JSON.parse(
-      sessionStorage.getItem('cart') || '[]'
-    )
-
-    const existingProduct = cart.find(
-      item => item.id === product.id
-    )
-
-    if (existingProduct) {
-      existingProduct.quantity += 1
-    } else {
-      cart.push({
-        id: product.id,
-        name: product.name,
-        brand: product.brand,
-        price: product.price,
-        imageUrl: product.imageUrl,
-        quantity: 1
-      })
-    }
-
-    sessionStorage.setItem('cart', JSON.stringify(cart))
-
+    addToCart(product)
     alert(`${product.name} added to your cart!`)
   } catch (error) {
     console.error('Unable to add product to cart:', error)
+    alert('Unable to add product to cart. Please try again.')
   }
 }
 
+// Navigate to cart
+function viewCart() {
+  router.push('/cart')
+}
 
-
-
+// Load customer information and products
 onMounted(() => {
   try {
     customer.value = JSON.parse(
@@ -64,6 +47,7 @@ onMounted(() => {
   loadProducts()
 })
 
+// Clear search timer when leaving page
 onUnmounted(() => {
   clearTimeout(searchTimeout)
 })
@@ -97,7 +81,7 @@ async function loadProducts() {
       ? data
       : data.products || []
 
-    // Load ratings for the displayed products
+    // Load ratings for displayed products
     await loadProductRatings(products.value)
 
   } catch (error) {
@@ -212,14 +196,23 @@ function logout() {
         </router-link>
 
         <div class="nav-right">
+
           <span class="welcome-user">
             Welcome, {{ customer?.firstName || 'Customer' }}
           </span>
 
+          <!-- View Cart Button -->
+          <button class="cart-button" @click="viewCart">
+            <i class="bi bi-cart3"></i>
+            View Cart
+          </button>
+
+          <!-- Logout Button -->
           <button class="logout-button" @click="logout">
             <i class="bi bi-box-arrow-right"></i>
             Logout
           </button>
+
         </div>
 
       </div>
@@ -326,7 +319,7 @@ function logout() {
             <div class="product-content">
 
               <span class="product-brand">
-                {{ product.brand || 'General Product' }}
+                {{ product.brandName || product.brand || 'General Product' }}
               </span>
 
               <h3 class="product-name">
@@ -373,14 +366,20 @@ function logout() {
 
               </div>
 
-             <!-- Add to Cart Button -->
-               <button
-                      class="add-cart-button"
-                       @click.stop="addToCart(product)"
-                           >
-                          <i class="bi bi-cart-plus"></i>
-                       Add to Cart
-                 </button>
+              <!-- Add to Cart Button -->
+              <button
+                class="add-cart-button"
+                @click.stop="handleAddToCart(product)"
+                :disabled="Number(product.quantityAvailable) <= 0"
+              >
+                <i class="bi bi-cart-plus"></i>
+
+                {{
+                  Number(product.quantityAvailable) <= 0
+                    ? 'Out of Stock'
+                    : 'Add to Cart'
+                }}
+              </button>
 
             </div>
 
@@ -425,504 +424,5 @@ function logout() {
   </div>
 </template>
 
-<style scoped>
 
-/* General */
-.marketplace-page {
-  min-height: 100vh;
-  display: flex;
-  flex-direction: column;
-  background: #f7f8fc;
-  color: #172b4d;
-}
-
-/* Navigation */
-.marketplace-navbar {
-  background: #ffffff;
-  border-bottom: 1px solid #e8edf4;
-  padding: 15px 0;
-}
-
-.navbar-content {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-
-.brand-name {
-  color: #172b4d;
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  text-decoration: none;
-}
-
-.brand-name span {
-  color: #2457d6;
-}
-
-.brand-name:hover {
-  color: #172b4d;
-}
-
-.nav-right {
-  display: flex;
-  align-items: center;
-  gap: 22px;
-}
-
-.welcome-user {
-  color: #64748b;
-  font-size: 14px;
-  font-weight: 500;
-}
-
-.logout-button {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 15px;
-  border: 1px solid #dce3ef;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #334155;
-  font-size: 13px;
-  font-weight: 600;
-  transition: 0.2s ease;
-}
-
-.logout-button:hover {
-  background: #f1f5f9;
-  border-color: #b9c7da;
-}
-
-/* Main Content */
-.main-content {
-  flex: 1;
-}
-
-/* Search Section */
-.search-section {
-  padding: 35px 0 30px;
-  border-bottom: 1px solid #e8edf4;
-}
-
-.search-heading h1 {
-  color: #172b4d;
-  font-size: 27px;
-  font-weight: 750;
-  letter-spacing: -0.7px;
-  margin-bottom: 7px;
-}
-
-.search-heading p {
-  color: #718096;
-  font-size: 14px;
-  margin-bottom: 20px;
-}
-
-.search-container {
-  display: flex;
-  align-items: center;
-  max-width: 750px;
-  height: 52px;
-  padding: 0 16px;
-  background: #ffffff;
-  border: 1px solid #dce3ef;
-  border-radius: 9px;
-  transition: 0.2s ease;
-}
-
-.search-container:focus-within {
-  border-color: #2457d6;
-  box-shadow: 0 0 0 3px rgba(36, 87, 214, 0.10);
-}
-
-.search-icon {
-  color: #64748b;
-  font-size: 18px;
-  margin-right: 12px;
-}
-
-.search-input {
-  flex: 1;
-  min-width: 0;
-  height: 100%;
-  border: none;
-  outline: none;
-  background: transparent;
-  color: #172b4d;
-  font-size: 14px;
-}
-
-.search-input::placeholder {
-  color: #94a3b8;
-}
-
-.clear-search {
-  border: none;
-  background: transparent;
-  color: #2457d6;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-/* Product Section */
-.product-section {
-  padding: 35px 0 65px;
-}
-
-.section-heading {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-  margin-bottom: 25px;
-}
-
-.section-heading h2 {
-  color: #172b4d;
-  font-size: 23px;
-  font-weight: 750;
-  margin-bottom: 5px;
-}
-
-.section-heading p {
-  color: #718096;
-  font-size: 13px;
-  margin: 0;
-}
-
-.product-count {
-  padding: 8px 13px;
-  background: #ffffff;
-  border: 1px solid #e3e9f2;
-  border-radius: 8px;
-  color: #52627a;
-  font-size: 12px;
-  font-weight: 600;
-  white-space: nowrap;
-}
-
-/* Product Grid */
-.product-grid {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 22px;
-}
-
-/* Product Card */
-.product-card {
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  min-width: 0;
-  background: #ffffff;
-  border: 1px solid #e8edf4;
-  border-radius: 11px;
-  cursor: pointer;
-  transition: transform 0.25s ease, box-shadow 0.25s ease;
-}
-
-.product-card:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 10px 25px rgba(29, 48, 82, 0.08);
-}
-
-.product-card:focus-visible {
-  outline: 3px solid rgba(36, 87, 214, 0.35);
-  outline-offset: 3px;
-}
-
-/* Product Image */
-.product-image-container {
-  height: 195px;
-  padding: 15px;
-  background: #f2f5fa;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.product-image {
-  width: 100%;
-  height: 100%;
-  object-fit: contain;
-}
-
-.no-image {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  width: 100%;
-  height: 100%;
-  color: #9aa8bc;
-}
-
-.no-image i {
-  font-size: 38px;
-}
-
-.no-image span {
-  font-size: 12px;
-}
-
-/* Product Information */
-.product-content {
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-  padding: 17px;
-}
-
-.product-brand {
-  color: #2457d6;
-  font-size: 11px;
-  font-weight: 750;
-  letter-spacing: 0.7px;
-  text-transform: uppercase;
-  margin-bottom: 7px;
-}
-
-.product-name {
-  color: #172b4d;
-  font-size: 16px;
-  font-weight: 700;
-  line-height: 1.4;
-  margin-bottom: 8px;
-  overflow-wrap: anywhere;
-}
-
-.product-description {
-  color: #718096;
-  font-size: 12px;
-  line-height: 1.6;
-  min-height: 38px;
-  margin-bottom: 14px;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-/* Product Price */
-.product-price {
-  color: #172b4d;
-  font-size: 19px;
-  font-weight: 800;
-  margin-bottom: 10px;
-}
-
-/* Product Rating */
-.product-rating {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 5px;
-  padding-top: 11px;
-  border-top: 1px solid #edf0f5;
-  font-size: 12px;
-}
-
-.rating-stars {
-  display: flex;
-  gap: 2px;
-  color: #f5a623;
-  font-size: 12px;
-}
-
-.product-rating strong {
-  color: #172b4d;
-  font-size: 12px;
-}
-
-.review-count {
-  color: #8290a5;
-  font-size: 11px;
-}
-
-.no-reviews {
-  color: #94a3b8;
-  font-size: 12px;
-}
-
-/* Card Action */
-.card-action {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  color: #2457d6;
-  font-size: 12px;
-  font-weight: 650;
-  margin-top: 13px;
-}
-
-.product-card:hover .card-action {
-  color: #1945b3;
-}
-
-/* Loading and Empty States */
-.status-message,
-.empty-state {
-  padding: 55px 20px;
-  text-align: center;
-  background: #ffffff;
-  border: 1px solid #e8edf4;
-  border-radius: 11px;
-}
-
-.status-message p {
-  margin-top: 13px;
-  color: #718096;
-  font-size: 14px;
-}
-
-.empty-state i {
-  display: block;
-  color: #94a3b8;
-  font-size: 40px;
-  margin-bottom: 14px;
-}
-
-.empty-state h4 {
-  color: #172b4d;
-  font-weight: 700;
-}
-
-.empty-state p {
-  max-width: 430px;
-  margin: 10px auto 20px;
-  color: #718096;
-  font-size: 13px;
-  line-height: 1.6;
-}
-
-.primary-button {
-  padding: 10px 18px;
-  border: none;
-  border-radius: 8px;
-  background: #2457d6;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.primary-button:hover {
-  background: #1945b3;
-}
-
-
-.add-cart-button {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  margin-top: 15px;
-  padding: 11px 14px;
-  border: none;
-  border-radius: 8px;
-  background: #2457d6;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: background 0.2s ease;
-}
-
-.add-cart-button:hover {
-  background: #1945b3;
-}
-
-.add-cart-button i {
-  font-size: 16px;
-}
-
-/* Footer */
-.marketplace-footer {
-  background: #ffffff;
-  border-top: 1px solid #e8edf4;
-  padding: 24px 0;
-}
-
-.footer-content {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-}
-
-.footer-content h5 {
-  color: #172b4d;
-  font-size: 15px;
-  font-weight: 750;
-  margin-bottom: 5px;
-}
-
-.footer-content p {
-  color: #8290a5;
-  font-size: 12px;
-  margin: 0;
-}
-
-.footer-content > span {
-  color: #8290a5;
-  font-size: 11px;
-}
-
-/* Responsive Design */
-@media (max-width: 1199px) {
-  .product-grid {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 767px) {
-  .product-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 14px;
-  }
-
-  .welcome-user {
-    display: none;
-  }
-
-  .product-image-container {
-    height: 165px;
-  }
-
-  .product-content {
-    padding: 13px;
-  }
-
-  .product-name {
-    font-size: 14px;
-  }
-}
-
-@media (max-width: 480px) {
-  .brand-name {
-    font-size: 21px;
-  }
-
-  .search-heading h1 {
-    font-size: 23px;
-  }
-
-  .product-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .product-image-container {
-    height: 210px;
-  }
-
-  .footer-content {
-    flex-direction: column;
-    align-items: flex-start;
-  }
-}
-
-</style>
+<style src="@/assets/customerDashboard.css" scoped></style>

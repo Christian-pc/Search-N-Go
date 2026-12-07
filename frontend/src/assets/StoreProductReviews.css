@@ -1,0 +1,293 @@
+.store-reviews {
+  background: white;
+  border: 1px solid #e8edf4;
+  border-radius: 12px;
+  padding: 28px;
+}
+
+.reviews-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 25px;
+  gap: 15px;
+}
+
+.reviews-heading h2 {
+  font-size: 23px;
+  font-weight: 700;
+  margin: 0 0 7px;
+  color: #172b4d;
+}
+
+.reviews-heading p {
+  color: #64748b;
+  font-size: 14px;
+  margin: 0;
+}
+
+.review-total {
+  background: #eaf1ff;
+  color: #2563eb;
+  padding: 8px 13px;
+  border-radius: 20px;
+  font-size: 13px;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.reviews-list {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.review-card {
+  border: 1px solid #e8edf4;
+  border-radius: 10px;
+  padding: 20px;
+}
+
+.review-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 15px;
+}
+
+.customer-info {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.customer-avatar {
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  background: #eaf1ff;
+  color: #2563eb;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  font-size: 20px;
+}
+
+.customer-info h4 {
+  margin: 0 0 4px;
+  font-size: 15px;
+  color: #172b4d;
+}
+
+.customer-info small {
+  color: #94a3b8;
+  font-size: 12px;
+}
+
+.review-rating {
+  white-space: nowrap;
+}
+
+.review-rating span {
+  color: #d1d5db;
+  font-size: 18px;
+}
+
+.review-rating span.filled {
+  color: #f59e0b;
+}
+
+.customer-comment-section {
+  margin-top: 20px;
+}
+
+.comment-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #334155;
+  font-size: 14px;
+}
+
+.comment-heading i {
+  color: #2563eb;
+}
+
+.review-comment {
+  background: #f8fafc;
+  border-radius: 8px;
+  padding: 15px;
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.7;
+  margin: 12px 0 18px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.review-divider {
+  height: 1px;
+  background: #e8edf4;
+  margin-bottom: 18px;
+}
+
+.existing-reply {
+  background: #f1f6ff;
+  border-left: 3px solid #2563eb;
+  padding: 14px;
+  border-radius: 5px;
+  margin-bottom: 18px;
+}
+
+.reply-heading {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #2563eb;
+  font-size: 13px;
+  margin-bottom: 8px;
+}
+
+.existing-reply p {
+  color: #475569;
+  font-size: 14px;
+  line-height: 1.6;
+  margin: 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.reply-form label {
+  display: block;
+  color: #334155;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 9px;
+}
+
+.reply-form textarea {
+  width: 100%;
+  border: 1px solid #dbe2ea;
+  border-radius: 8px;
+  padding: 12px;
+  resize: vertical;
+  outline: none;
+  font-family: inherit;
+  font-size: 14px;
+  box-sizing: border-box;
+}
+
+.reply-form textarea:focus {
+  border-color: #2563eb;
+  box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.1);
+}
+
+.reply-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 12px;
+}
+
+.send-reply-btn,
+.delete-reply-btn {
+  border: none;
+  border-radius: 7px;
+  padding: 10px 15px;
+  font-size: 13px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.send-reply-btn {
+  background: #2563eb;
+  color: white;
+}
+
+.send-reply-btn:hover {
+  background: #1d4ed8;
+}
+
+.delete-reply-btn {
+  background: #fee2e2;
+  color: #dc2626;
+}
+
+.send-reply-btn:disabled,
+.delete-reply-btn:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.no-reviews,
+.review-status,
+.review-error {
+  text-align: center;
+  padding: 40px 15px;
+  color: #64748b;
+}
+
+.no-reviews i {
+  font-size: 35px;
+  color: #94a3b8;
+}
+
+.no-reviews h3 {
+  color: #334155;
+  font-size: 17px;
+}
+
+.no-reviews p {
+  font-size: 13px;
+}
+
+.review-error {
+  color: #dc2626;
+}
+
+.review-error button {
+  display: block;
+  margin: 12px auto;
+  padding: 8px 14px;
+  border: none;
+  background: #2563eb;
+  color: white;
+  border-radius: 6px;
+  cursor: pointer;
+}
+
+.spinner {
+  width: 25px;
+  height: 25px;
+  border: 3px solid #e2e8f0;
+  border-top-color: #2563eb;
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+  margin: 0 auto 12px;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@media (max-width: 600px) {
+  .store-reviews {
+    padding: 18px;
+  }
+
+  .reviews-heading {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .review-top {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+
+  .reply-actions {
+    flex-wrap: wrap;
+  }
+}

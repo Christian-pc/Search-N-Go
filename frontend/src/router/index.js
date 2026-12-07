@@ -1,3 +1,4 @@
+
 import { createRouter, createWebHistory } from 'vue-router'
 
 import LoginView from '../views/LoginView.vue'
@@ -5,8 +6,10 @@ import RegisterView from '../views/RegisterView.vue'
 import StoreDashboardView from '../views/StoreDashboardView.vue'
 import CustomerDashboardView from '../views/CustomerDashboardView.vue'
 import AddProductView from '../views/AddProductView.vue'
-import ProductListView from '../views/ProductListView.vue'
 import ProductDetailsView from '../views/ProductDetailsView.vue'
+import CartView from '../views/CartView.vue'
+import StoreProductDetailsView from '@/views/StoreProductDetailsView.vue'
+
 
 const routes = [
   {
@@ -38,16 +41,26 @@ const routes = [
     meta: { requiresAuth: true, role: 'store' }
   },
   {
-  path: '/products',
-  name: 'products',
-  component: ProductListView,
-  meta: { requiresAuth: true }
-},
-{
-  path: '/products/:id',
-  name: 'product-details',
-  component: ProductDetailsView,
-  meta: { requiresAuth: true }
+    path: '/products',
+    name: 'products',
+    redirect: '/customer-dashboard'
+  },
+  {
+    path: '/products/:id',
+    name: 'product-details',
+    component: ProductDetailsView,
+    meta: { requiresAuth: true }
+  },
+  {
+    path: '/cart',
+    name: 'cart',
+    component: CartView,
+    meta: { requiresAuth: true, role: 'customer' }
+  },
+  {
+  path: '/store/products/:id',
+  name: 'StoreProductDetails',
+  component: StoreProductDetailsView
 }
 ]
 

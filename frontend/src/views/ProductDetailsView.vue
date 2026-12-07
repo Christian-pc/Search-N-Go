@@ -3,6 +3,8 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import ProductReviews from '@/components/ProductReviews.vue'
+import { addToCart as addCartItem, getCart } from '../Services/cartService'
+
 
 const route = useRoute()
 const router = useRouter()
@@ -13,6 +15,7 @@ const product = ref(null)
 const loading = ref(false)
 const errorMessage = ref('')
 const quantity = ref(1)
+const customer = ref(null)
 
 // Load product details from the API
 async function loadProductDetails() {
@@ -43,6 +46,18 @@ function goBack() {
   router.push('/customer-dashboard')
 }
 
+// Navigate to cart
+function viewCart() {
+  router.push('/cart')
+}
+
+// Logout
+function logout() {
+  sessionStorage.removeItem('token')
+  sessionStorage.removeItem('user')
+  router.push('/')
+}
+
 // Increase product quantity
 function increaseQuantity() {
   const available = Number(product.value?.quantityAvailable)
@@ -71,33 +86,21 @@ function addToCart() {
   }
 
   try {
-    const cart = JSON.parse(sessionStorage.getItem('cart') || '[]')
-
-    const existingProduct = cart.find(
+    const existingProduct = getCart().find(
       item => Number(item.id) === Number(product.value.id)
     )
 
-    if (existingProduct) {
-      const currentQuantity = Number(existingProduct.quantity || 0)
+    const cartQuantity = Number(existingProduct?.quantity || 0)
 
-      if (currentQuantity + quantity.value > available) {
-        alert('Requested quantity exceeds available stock.')
-        return
-      }
-
-      existingProduct.quantity = currentQuantity + quantity.value
-    } else {
-      cart.push({
-        id: product.value.id,
-        name: product.value.name,
-        brand: product.value.brandName || product.value.brand || '',
-        price: Number(product.value.price),
-        imageUrl: product.value.imageUrl || '',
-        quantity: quantity.value
-      })
+    if (cartQuantity + quantity.value > available) {
+      alert('Requested quantity exceeds available stock.')
+      return
     }
 
-    sessionStorage.setItem('cart', JSON.stringify(cart))
+    addCartItem({
+      ...product.value,
+      brand: product.value.brandName || product.value.brand || ''
+    }, quantity.value)
 
     alert(`${product.value.name} added to your cart!`)
 
@@ -107,23 +110,50 @@ function addToCart() {
     alert('Unable to add product to your cart.')
   }
 }
-
 onMounted(() => {
+  try {
+    customer.value = JSON.parse(
+      sessionStorage.getItem('user') || 'null'
+    )
+  } catch {
+    customer.value = null
+  }
+
   loadProductDetails()
 })
 </script>
 
 <template>
-  <div class="product-details-page">
+  <div class="marketplace-page">
 
     <!-- Navigation Bar -->
-    <nav class="navbar">
-      <div class="navbar-inner">
-        <div class="brand-logo" @click="goBack">
-          Search N' Go
+    <nav class="navbar marketplace-navbar">
+      <div class="container navbar-content">
+
+        <router-link to="/customer-dashboard" class="brand-name">
+          Search <span>N' Go</span>
+        </router-link>
+
+        <div class="nav-right">
+
+          <span class="welcome-user">
+            Welcome, {{ customer?.firstName || 'Customer' }}
+          </span>
+
+          <!-- View Cart Button -->
+          <button class="cart-button" @click="viewCart">
+            <i class="bi bi-cart3"></i>
+            View Cart
+          </button>
+
+          <!-- Logout Button -->
+          <button class="logout-button" @click="logout">
+            <i class="bi bi-box-arrow-right"></i>
+            Logout
+          </button>
+
         </div>
 
-       
       </div>
     </nav>
 
@@ -151,7 +181,6 @@ onMounted(() => {
 
         <div class="breadcrumb">
           <span @click="goBack">Go back</span>
-         
         </div>
 
         <section class="product-card">
@@ -195,6 +224,7 @@ onMounted(() => {
               ${{ Number(product.price).toFixed(2) }}
             </div>
 
+            <!-- Stock Status -->
             <div class="stock-status">
               <span
                 v-if="Number(product.quantityAvailable) > 0"
@@ -331,507 +361,5 @@ onMounted(() => {
   </div>
 </template>
 
-<style scoped>
-/* General Page */
-.product-details-page {
-  min-height: 100vh;
-  background: #f5f7fb;
-  color: #172b4d;
-  font-family: Arial, sans-serif;
-}
 
-/* Navigation */
-.navbar {
-  background: #ffffff;
-  border-bottom: 1px solid #e9edf3;
-  padding: 0 6%;
-}
-
-.navbar-inner {
-  max-width: 1400px;
-  min-height: 76px;
-  margin: auto;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.brand-logo {
-  color: #172b4d;
-  font-size: 25px;
-  font-weight: 800;
-  letter-spacing: -1px;
-  cursor: pointer;
-}
-
-.brand-logo span {
-  color: #3563dc;
-}
-
-.navbar-actions {
-  display: flex;
-  align-items: center;
-}
-
-.back-button {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 10px 17px;
-  border: 1px solid #e5e9f1;
-  border-radius: 8px;
-  background: #ffffff;
-  color: #34435c;
-  font-size: 13px;
-  font-weight: 650;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.back-button:hover {
-  background: #edf3ff;
-  border-color: #d5e1fb;
-  color: #2457d6;
-}
-
-/* Main Content */
-.main-content {
-  max-width: 1200px;
-  width: 90%;
-  margin: 35px auto 60px;
-}
-
-/* Breadcrumb */
-.breadcrumb {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-bottom: 22px;
-  color: #8490a3;
-  font-size: 13px;
-}
-
-.breadcrumb span {
-  cursor: pointer;
-}
-
-.breadcrumb span:hover {
-  color: #2457d6;
-}
-
-.breadcrumb i {
-  font-size: 10px;
-}
-
-.breadcrumb strong {
-  color: #34435c;
-  font-weight: 600;
-}
-
-/* Product Card */
-.product-card {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 45px;
-  padding: 35px;
-  background: #ffffff;
-  border: 1px solid #e9edf3;
-  border-radius: 13px;
-  box-shadow: 0 5px 20px rgba(25, 42, 70, 0.04);
-}
-
-/* Product Image */
-.product-image-section {
-  min-width: 0;
-  display: flex;
-  align-items: flex-start;
-  justify-content: center;
-}
-
-.product-image {
-  width: 100%;
-  height: 430px;
-  object-fit: contain;
-  border-radius: 10px;
-  background: #f8f9fc;
-}
-
-.image-placeholder {
-  width: 100%;
-  height: 430px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  gap: 12px;
-  background: #f5f7fb;
-  border: 1px dashed #d6deea;
-  border-radius: 10px;
-  color: #8490a3;
-}
-
-.image-placeholder i {
-  font-size: 55px;
-  color: #b5c0d0;
-}
-
-.image-placeholder span {
-  font-size: 16px;
-  font-weight: 650;
-  color: #52627a;
-}
-
-.image-placeholder small {
-  font-size: 12px;
-}
-
-/* Product Information */
-.product-information {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  min-width: 0;
-}
-
-.product-category {
-  display: inline-block;
-  padding: 6px 11px;
-  margin-bottom: 17px;
-  background: #edf3ff;
-  border-radius: 5px;
-  color: #2457d6;
-  font-size: 11px;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
-}
-
-.product-brand {
-  margin: 0 0 8px;
-  color: #8490a3;
-  font-size: 13px;
-  font-weight: 600;
-}
-
-.product-name {
-  margin: 0;
-  color: #172b4d;
-  font-size: 29px;
-  line-height: 1.3;
-  font-weight: 750;
-}
-
-.product-price {
-  margin-top: 18px;
-  color: #2457d6;
-  font-size: 27px;
-  font-weight: 750;
-}
-
-/* Stock Status */
-.stock-status {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 12px;
-  margin-top: 15px;
-  font-size: 12px;
-}
-
-.in-stock {
-  color: #16834a;
-  font-weight: 700;
-}
-
-.out-of-stock {
-  color: #d04444;
-  font-weight: 700;
-}
-
-.stock-quantity {
-  color: #8490a3;
-}
-
-/* Divider */
-.product-divider {
-  width: 100%;
-  height: 1px;
-  margin: 23px 0;
-  background: #edf0f5;
-}
-
-/* Description */
-.product-description {
-  width: 100%;
-}
-
-.product-description h3 {
-  margin: 0 0 10px;
-  color: #263954;
-  font-size: 15px;
-  font-weight: 700;
-}
-
-.product-description p {
-  margin: 0;
-  color: #68778e;
-  font-size: 13px;
-  line-height: 1.8;
-}
-
-/* Product Information List */
-.product-information-list {
-  width: 100%;
-  margin-top: 22px;
-}
-
-.information-row {
-  display: flex;
-  justify-content: space-between;
-  gap: 15px;
-  padding: 11px 0;
-  border-bottom: 1px solid #f0f2f6;
-  font-size: 13px;
-}
-
-.information-row span {
-  color: #8490a3;
-}
-
-.information-row strong {
-  color: #34435c;
-  font-weight: 650;
-  text-align: right;
-}
-
-/* Cart Section */
-.cart-section {
-  width: 100%;
-  margin-top: 22px;
-  padding-top: 20px;
-  border-top: 1px solid #edf0f5;
-}
-
-.quantity-label {
-  display: block;
-  margin-bottom: 10px;
-  color: #34435c;
-  font-size: 13px;
-  font-weight: 650;
-}
-
-.cart-controls {
-  display: flex;
-  gap: 12px;
-}
-
-.quantity-control {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  min-width: 125px;
-  height: 48px;
-  border: 1px solid #e2e7ef;
-  border-radius: 8px;
-}
-
-.quantity-control button {
-  width: 38px;
-  height: 100%;
-  border: none;
-  background: transparent;
-  color: #34435c;
-  cursor: pointer;
-}
-
-.quantity-control button:disabled {
-  color: #c3cbd7;
-  cursor: not-allowed;
-}
-
-.quantity-control span {
-  font-size: 14px;
-  font-weight: 650;
-}
-
-.add-cart-button {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 9px;
-  height: 48px;
-  border: none;
-  border-radius: 8px;
-  background: #2457d6;
-  color: #ffffff;
-  font-size: 13px;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.add-cart-button:hover:not(:disabled) {
-  background: #1945b3;
-  transform: translateY(-1px);
-}
-
-.add-cart-button:disabled {
-  background: #aab4c4;
-  cursor: not-allowed;
-}
-
-.add-cart-button i {
-  font-size: 17px;
-}
-
-/* Shopping Note */
-.shopping-note {
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  margin-top: 18px;
-  color: #8490a3;
-  font-size: 11px;
-}
-
-.shopping-note i {
-  color: #16834a;
-  font-size: 16px;
-}
-
-/* Reviews */
-.reviews-section {
-  margin-top: 30px;
-  padding: 30px;
-  background: #ffffff;
-  border: 1px solid #e9edf3;
-  border-radius: 13px;
-  box-shadow: 0 5px 20px rgba(25, 42, 70, 0.04);
-}
-
-/* Loading */
-.status-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
-  gap: 15px;
-  color: #68778e;
-  font-size: 14px;
-}
-
-.spinner {
-  width: 35px;
-  height: 35px;
-  border: 3px solid #e5eaf2;
-  border-top-color: #2457d6;
-  border-radius: 50%;
-  animation: spin 0.8s linear infinite;
-}
-
-@keyframes spin {
-  to {
-    transform: rotate(360deg);
-  }
-}
-
-/* Error */
-.error-message {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-  min-height: 300px;
-  gap: 15px;
-  color: #d04444;
-  text-align: center;
-}
-
-.error-message > i {
-  font-size: 35px;
-}
-
-.error-message p {
-  font-size: 14px;
-}
-
-/* Responsive Design */
-@media (max-width: 850px) {
-  .product-card {
-    grid-template-columns: 1fr;
-    gap: 30px;
-    padding: 25px;
-  }
-
-  .product-image,
-  .image-placeholder {
-    height: 350px;
-  }
-
-  .product-information {
-    width: 100%;
-  }
-}
-
-@media (max-width: 550px) {
-  .navbar {
-    padding: 0 5%;
-  }
-
-  .navbar-inner {
-    min-height: 65px;
-  }
-
-  .brand-logo {
-    font-size: 21px;
-  }
-
-  .back-button {
-    padding: 9px 11px;
-    font-size: 11px;
-  }
-
-  .main-content {
-    width: 92%;
-    margin-top: 22px;
-  }
-
-  .product-card {
-    padding: 18px;
-    gap: 22px;
-  }
-
-  .product-image,
-  .image-placeholder {
-    height: 260px;
-  }
-
-  .product-name {
-    font-size: 23px;
-  }
-
-  .product-price {
-    font-size: 24px;
-  }
-
-  .cart-controls {
-    flex-direction: column;
-  }
-
-  .quantity-control {
-    width: 125px;
-  }
-
-  .add-cart-button {
-    width: 100%;
-    flex: none;
-  }
-
-  .reviews-section {
-    padding: 18px;
-  }
-}
-</style>
+<style src="@/assets/ProductDetailsView.css" scoped></style>

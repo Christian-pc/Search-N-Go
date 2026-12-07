@@ -32,7 +32,7 @@ const successMessage = ref('')
 const loading = ref(false)
 const loadingCategories = ref(false)
 
-// Check whether the logged-in user is a store account
+// Check store account access
 function checkStoreAccess() {
   const user = JSON.parse(sessionStorage.getItem('user') || 'null')
 
@@ -44,7 +44,7 @@ function checkStoreAccess() {
   return true
 }
 
-// Load existing categories from the backend
+// Load categories
 async function loadCategories() {
   loadingCategories.value = true
 
@@ -73,12 +73,11 @@ async function loadCategories() {
   }
 }
 
-// Add a new product
+// Add product
 async function addProduct() {
   errorMessage.value = ''
   successMessage.value = ''
 
-  // Client-side validation
   if (
     !productCode.value.trim() ||
     !name.value.trim() ||
@@ -91,7 +90,7 @@ async function addProduct() {
     return
   }
 
-  if (Number(price.value) <= 0) {
+  if (!Number.isFinite(Number(price.value)) || Number(price.value) <= 0) {
     errorMessage.value = 'Price must be greater than zero.'
     return
   }
@@ -145,7 +144,6 @@ async function addProduct() {
 
     successMessage.value = 'Product added successfully!'
 
-    // Clear the form after successful submission
     productCode.value = ''
     name.value = ''
     brandName.value = ''
@@ -161,197 +159,217 @@ async function addProduct() {
   }
 }
 
+
+function cancelAddProduct() {
+  router.push('/store-dashboard')
+}
+
 onMounted(() => {
   if (checkStoreAccess()) {
     loadCategories()
   }
 })
-
-
 </script>
 
 <template>
-  <div class="product-container">
+  <div class="product-page">
 
-    <BCard class="product-card shadow">
+    <div class="page-container">
 
-      <div class="mb-4">
-        <h2 class="fw-bold">Add New Product</h2>
-        <p class="text-secondary">
-          Enter the product information below.
-        </p>
-      </div>
-
-      <!-- Error message -->
-      <BAlert
-        v-if="errorMessage"
-        variant="danger"
-        show
-        dismissible
-        @dismissed="errorMessage = ''"
-      >
-        {{ errorMessage }}
-      </BAlert>
-
-      <!-- Success message -->
-      <BAlert
-        v-if="successMessage"
-        variant="success"
-        show
-        dismissible
-        @dismissed="successMessage = ''"
-      >
-        {{ successMessage }}
-      </BAlert>
-
-      <form @submit.prevent="addProduct">
-
-        <!-- Product code -->
-        <BFormGroup
-          label="Product Code"
-          class="mb-3"
-        >
-          <BFormInput
-            v-model="productCode"
-            placeholder="Enter product code"
-            required
-          />
-        </BFormGroup>
-
-        <!-- Product name -->
-        <BFormGroup
-          label="Product Name"
-          class="mb-3"
-        >
-          <BFormInput
-            v-model="name"
-            placeholder="Enter product name"
-            required
-          />
-        </BFormGroup>
-
-        <!-- Brand -->
-        <BFormGroup
-          label="Brand Name"
-          class="mb-3"
-        >
-          <BFormInput
-            v-model="brandName"
-            placeholder="Enter brand name"
-            required
-          />
-        </BFormGroup>
-
-        <!-- Description -->
-        <BFormGroup
-          label="Description"
-          class="mb-3"
-        >
-          <textarea
-            v-model="description"
-            class="form-control"
-            rows="3"
-            placeholder="Enter product description"
-            required
-          ></textarea>
-        </BFormGroup>
-
-        <!-- Price -->
-        <BFormGroup
-          label="Price ($)"
-          class="mb-3"
-        >
-          <BFormInput
-            v-model="price"
-            type="number"
-            min="0.01"
-            step="0.01"
-            placeholder="Enter price"
-            required
-          />
-        </BFormGroup>
-
-        <!-- Quantity -->
-        <BFormGroup
-          label="Available Quantity"
-          class="mb-3"
-        >
-          <BFormInput
-            v-model.number="quantityAvailable"
-            type="number"
-            min="0"
-            step="1"
-            required
-          />
-        </BFormGroup>
-
-        <!-- Category -->
-        <BFormGroup
-          label="Category"
-          class="mb-4"
-        >
-          <BFormSelect
-            v-model="categoryId"
-            :options="categoryOptions"
-            :disabled="loadingCategories || categories.length === 0"
-            required
-          />
-
-          <small v-if="loadingCategories" class="text-secondary">
-            Loading categories...
-          </small>
-
-          <small
-            v-else-if="categories.length === 0"
-            class="text-danger"
-          >
-            No categories available. Please add a category first.
-          </small>
-        </BFormGroup>
-
-        <!-- Buttons -->
-        <div class="d-flex gap-2">
-
-          <BButton
-            type="submit"
-            variant="primary"
-            :disabled="loading || loadingCategories || categories.length === 0"
-          >
-            {{ loading ? 'Adding Product...' : 'Add Product' }}
-          </BButton>
-
-          <BButton
-            type="button"
-            variant="secondary"
-            @click="router.push('/dashboard')"
-          >
-            Cancel
-          </BButton>
-
+      <!-- Page Heading -->
+      <div class="page-heading">
+        <div class="heading-icon">
+          <i class="bi bi-box-seam"></i>
         </div>
 
-      </form>
+        <div>
+          <h1>Add New Product</h1>
+          <p>Add a new item to your store inventory.</p>
+        </div>
+      </div>
 
-    </BCard>
+      <!-- Product Form Card -->
+      <BCard class="product-card">
 
+        <div class="form-heading">
+          <h2>Product Information</h2>
+          <p>Enter the details of the product you want to add.</p>
+        </div>
+
+        <!-- Error -->
+        <BAlert
+          v-if="errorMessage"
+          variant="danger"
+          show
+          dismissible
+          @dismissed="errorMessage = ''"
+        >
+          <i class="bi bi-exclamation-circle me-2"></i>
+          {{ errorMessage }}
+        </BAlert>
+
+        <!-- Success -->
+        <BAlert
+          v-if="successMessage"
+          variant="success"
+          show
+          dismissible
+          @dismissed="successMessage = ''"
+        >
+          <i class="bi bi-check-circle me-2"></i>
+          {{ successMessage }}
+        </BAlert>
+
+        <form @submit.prevent="addProduct">
+
+          <!-- Basic Information -->
+          <div class="form-section">
+
+            <div class="section-title">
+              <i class="bi bi-info-circle"></i>
+              Basic Information
+            </div>
+
+            <div class="form-grid">
+
+              <BFormGroup label="Product Code" class="custom-group">
+                <BFormInput
+                  v-model="productCode"
+                  placeholder="e.g. PROD-001"
+                  required
+                />
+              </BFormGroup>
+
+              <BFormGroup label="Product Name" class="custom-group">
+                <BFormInput
+                  v-model="name"
+                  placeholder="Enter product name"
+                  required
+                />
+              </BFormGroup>
+
+              <BFormGroup label="Brand Name" class="custom-group">
+                <BFormInput
+                  v-model="brandName"
+                  placeholder="Enter brand name"
+                  required
+                />
+              </BFormGroup>
+
+              <BFormGroup label="Category" class="custom-group">
+                <BFormSelect
+                  v-model="categoryId"
+                  :options="categoryOptions"
+                  :disabled="loadingCategories || categories.length === 0"
+                  required
+                />
+                <small v-if="loadingCategories" class="field-note">
+                  Loading categories...
+                </small>
+                <small
+                  v-else-if="categories.length === 0"
+                  class="text-danger"
+                >
+                  No categories available.
+                </small>
+              </BFormGroup>
+
+            </div>
+
+            <BFormGroup
+              label="Product Description"
+              class="custom-group description-group"
+            >
+              <textarea
+                v-model="description"
+                class="form-control"
+                rows="4"
+                placeholder="Describe the product, its features and details..."
+                required
+              ></textarea>
+            </BFormGroup>
+
+          </div>
+
+          <div class="form-divider"></div>
+
+          <!-- Pricing and Inventory -->
+          <div class="form-section">
+
+            <div class="section-title">
+              <i class="bi bi-currency-dollar"></i>
+              Pricing & Inventory
+            </div>
+
+            <div class="form-grid">
+
+              <BFormGroup label="Product Price ($)" class="custom-group">
+                <BFormInput
+                  v-model="price"
+                  type="number"
+                  min="0.01"
+                  step="0.01"
+                  placeholder="0.00"
+                  required
+                />
+              </BFormGroup>
+
+              <BFormGroup label="Available Quantity" class="custom-group">
+                <BFormInput
+                  v-model.number="quantityAvailable"
+                  type="number"
+                  min="0"
+                  step="1"
+                  required
+                />
+              </BFormGroup>
+
+            </div>
+
+          </div>
+
+          <div class="form-divider"></div>
+
+          <!-- Actions -->
+          <div class="form-actions">
+
+           <BButton
+  type="button"
+  class="cancel-button"
+  @click="cancelAddProduct"
+>
+  Cancel
+</BButton>
+
+            <BButton
+              type="submit"
+              class="submit-button"
+              :disabled="loading || loadingCategories || categories.length === 0"
+            >
+              <i class="bi bi-plus-lg me-2"></i>
+              {{ loading ? 'Adding Product...' : 'Add Product' }}
+            </BButton>
+
+          </div>
+
+        </form>
+
+      </BCard>
+
+      <p class="bottom-note">
+        <i class="bi bi-shield-check"></i>
+        Make sure all product information is accurate before submitting.
+      </p>
+
+    </div>
   </div>
 </template>
 
-<style scoped>
-.product-container {
-  min-height: 100vh;
-  background-color: #f1f5f9;
-  padding: 40px 20px;
-}
+<style src="@/assets/AddProductView.css" scoped></style>
 
-.product-card {
-  max-width: 650px;
-  margin: 0 auto;
-  border: none;
-  border-radius: 12px;
-}
 
-h2 {
-  color: #1e293b;
-}
-</style>
+
+
+
+
+
