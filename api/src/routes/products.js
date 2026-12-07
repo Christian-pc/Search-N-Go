@@ -35,7 +35,7 @@ function cleanImageUrl(imageUrl) {
  * Returns { product } when valid, or { errors } with a list of messages.
  */
 async function buildProductFromBody(body) {
-    const { productCode, name, brandName, description, price, quantityAvailable, categoryId } = body;
+    const { productCode, name, brandName, description, imageUrl, price, quantityAvailable, categoryId } = body;
 
     // The product must belong to a category that exists
     const category = Number.isInteger(Number(categoryId))
@@ -50,6 +50,7 @@ async function buildProductFromBody(body) {
         name,
         brandName,
         description,
+        imageUrl: cleanImageUrl(imageUrl),
         price,
         quantityAvailable: quantityAvailable ?? 0,
         category
