@@ -52,6 +52,7 @@ async function login() {
 
 
    // stores the return information. The application needs to know who is logged in when the user moves between pages.
+   
     sessionStorage.setItem('token', data.token)
     sessionStorage.setItem('user', JSON.stringify(data.user))
 

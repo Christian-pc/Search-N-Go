@@ -6,30 +6,17 @@
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 
-// Import the component that displays product reviews
-import StoreProductReviews from '@/components/StoreProductReviews.vue'
+import StoreProductReviews from '@/components/StoreProductReviews.vue'  // Import the component that displays product reviews
 
-
-// Get information about the current URL( such as product id)
-const route = useRoute()
-
-// Used to navigate between different pages
-const router = useRouter()
+const route = useRoute()   // Get information about the current URL( such as product id)
+const router = useRouter()   // Used to navigate between different pages
 
 
 const API_URL = 'http://localhost:3001/api'
-
-// Store  the product information received from the API_URL
-const product = ref(null)
-
-// Tracks whether product information is loading
-const loading = ref(false)
-
-// Stores error message if something goes wrong.
-const errorMessage = ref('')
-
-// Stores the logged-in store owner's information
-const store = ref(null)
+const product = ref(null)   // Store  the product information received from the API_URL
+const loading = ref(false)   // Tracks whether product information is loading
+const errorMessage = ref('')  // Stores error message if something goes wrong.
+const store = ref(null)   // Stores the logged-in store owner's information
 
 
 

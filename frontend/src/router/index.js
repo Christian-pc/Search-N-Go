@@ -4,9 +4,15 @@
 // for example, when the user navigates to /register, the RegisterView component will be displayed.
 
 
+
+
+
 import { createRouter, createWebHistory } from 'vue-router'
 
+// displays the login page
 import LoginView from '../views/LoginView.vue'
+
+// displays the registration page
 import RegisterView from '../views/RegisterView.vue'
 import StoreDashboardView from '../views/StoreDashboardView.vue'
 import CustomerDashboardView from '../views/CustomerDashboardView.vue'

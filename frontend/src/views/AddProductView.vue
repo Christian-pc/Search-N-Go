@@ -1,4 +1,4 @@
-
+```vue
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRouter } from 'vue-router'
@@ -14,17 +14,22 @@ import {
 
 const router = useRouter()
 const API_URL = 'http://localhost:3001/api'
+
+// Product form fields
 const productCode = ref('')
 const name = ref('')
 const brandName = ref('')
 const description = ref('')
+const imageUrl = ref('')
 const price = ref('')
 const quantityAvailable = ref(0)
 const categoryId = ref('')
 
+// Categories
 const categories = ref([])
 const categoryOptions = ref([])
 
+// Messages and loading states
 const errorMessage = ref('')
 const successMessage = ref('')
 const loading = ref(false)
@@ -42,6 +47,7 @@ function checkStoreAccess() {
 
   return true
 }
+
 
 // Load categories
 async function loadCategories() {
@@ -72,11 +78,13 @@ async function loadCategories() {
   }
 }
 
+
 // Add product
 async function addProduct() {
   errorMessage.value = ''
   successMessage.value = ''
 
+  // Check required fields
   if (
     !productCode.value.trim() ||
     !name.value.trim() ||
@@ -89,11 +97,13 @@ async function addProduct() {
     return
   }
 
+  // Validate price
   if (!Number.isFinite(Number(price.value)) || Number(price.value) <= 0) {
     errorMessage.value = 'Price must be greater than zero.'
     return
   }
 
+  // Validate quantity
   if (
     !Number.isInteger(Number(quantityAvailable.value)) ||
     Number(quantityAvailable.value) < 0
@@ -102,6 +112,21 @@ async function addProduct() {
     return
   }
 
+  // Validate image URL if provided
+  if (imageUrl.value.trim()) {
+    try {
+      const url = new URL(imageUrl.value.trim())
+
+      if (!['http:', 'https:'].includes(url.protocol)) {
+        throw new Error()
+      }
+    } catch {
+      errorMessage.value = 'Please enter a valid image URL.'
+      return
+    }
+  }
+
+  // Get authentication token
   const token = sessionStorage.getItem('token')
 
   if (!token) {
@@ -112,16 +137,19 @@ async function addProduct() {
   loading.value = true
 
   try {
+    // Prepare product information
     const productData = {
       productCode: productCode.value.trim(),
       name: name.value.trim(),
       brandName: brandName.value.trim(),
       description: description.value.trim(),
+      imageUrl: imageUrl.value.trim() || null,
       price: Number(price.value),
       quantityAvailable: Number(quantityAvailable.value),
       categoryId: Number(categoryId.value)
     }
 
+    // Send product information to the API
     const response = await fetch(`${API_URL}/products`, {
       method: 'POST',
       headers: {
@@ -141,12 +169,15 @@ async function addProduct() {
       throw new Error(message)
     }
 
+    // Success message
     successMessage.value = 'Product added successfully!'
 
+    // Clear the form
     productCode.value = ''
     name.value = ''
     brandName.value = ''
     description.value = ''
+    imageUrl.value = ''
     price.value = ''
     quantityAvailable.value = 0
     categoryId.value = ''
@@ -159,27 +190,19 @@ async function addProduct() {
 }
 
 
+// Cancel and return to store dashboard
 function cancelAddProduct() {
   router.push('/store-dashboard')
 }
 
+
+// Load categories when the page opens
 onMounted(() => {
   if (checkStoreAccess()) {
     loadCategories()
   }
 })
 </script>
-
-
-
-
-
-
-
-
-
-
-
 
 
 <!-- Vue template -->
@@ -276,9 +299,11 @@ onMounted(() => {
                   :disabled="loadingCategories || categories.length === 0"
                   required
                 />
+
                 <small v-if="loadingCategories" class="field-note">
                   Loading categories...
                 </small>
+
                 <small
                   v-else-if="categories.length === 0"
                   class="text-danger"
@@ -289,6 +314,7 @@ onMounted(() => {
 
             </div>
 
+            <!-- Product Description -->
             <BFormGroup
               label="Product Description"
               class="custom-group description-group"
@@ -300,6 +326,22 @@ onMounted(() => {
                 placeholder="Describe the product, its features and details..."
                 required
               ></textarea>
+            </BFormGroup>
+
+            <!-- Product Image URL -->
+            <BFormGroup
+              label="Product Image URL (Optional)"
+              class="custom-group"
+            >
+              <BFormInput
+                v-model="imageUrl"
+                type="url"
+                placeholder="https://example.com/product-image.jpg"
+              />
+
+              <small class="field-note">
+                Paste a direct link to the product image.
+              </small>
             </BFormGroup>
 
           </div>
@@ -346,13 +388,13 @@ onMounted(() => {
           <!-- Actions -->
           <div class="form-actions">
 
-           <BButton
-  type="button"
-  class="cancel-button"
-  @click="cancelAddProduct"
->
-  Cancel
-</BButton>
+            <BButton
+              type="button"
+              class="cancel-button"
+              @click="cancelAddProduct"
+            >
+              Cancel
+            </BButton>
 
             <BButton
               type="submit"
@@ -379,13 +421,5 @@ onMounted(() => {
 </template>
 
 
-<!-- css link-->
-
+<!-- CSS link -->
 <style src="@/assets/AddProductView.css" scoped></style>
-
-
-
-
-
-
-
