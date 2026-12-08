@@ -1,9 +1,10 @@
-<--JavaScript(Vue.js logic) -->
+<!-- JavaScript (Vue.js logic) -->
 
 
 <script setup>
 import { ref, onMounted, onUnmounted, watch } from 'vue'
 import { useRouter } from 'vue-router'
+import { imageSrc } from '../Services/imageSrc'
 
 const router = useRouter()
 
@@ -202,7 +203,7 @@ onUnmounted(() => {
 
 
 
-<--Vue html template-->
+<!-- Vue html template -->
 
 <template>
   <div class="store-dashboard">
@@ -321,7 +322,7 @@ onUnmounted(() => {
             @click="viewProduct(product)"
           >
             <img
-              :src="product.imageUrl || '/placeholder.png'"
+              :src="imageSrc(product.imageUrl) || '/placeholder.png'"
               :alt="product.name"
             />
           </div>
@@ -424,5 +425,3 @@ onUnmounted(() => {
 <!-- css link-->
 
 <style src="@/assets/StoreDashboard.css" scoped></style>
-
-

@@ -1,9 +1,9 @@
-
 <script setup>
 import { ref, onMounted } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import CustomerProductReviews from '@/components/CustomerProductReviews.vue'
 import { addToCart as addCartItem, getCart } from '../Services/cartService'
+import { imageSrc } from '../Services/imageSrc'
 
 
 const route = useRoute()
@@ -198,7 +198,7 @@ onMounted(() => {
 
             <img
               v-if="product.imageUrl"
-              :src="product.imageUrl"
+              :src="imageSrc(product.imageUrl)"
               :alt="product.name"
               class="product-image"
             />
