@@ -1,51 +1,38 @@
+<!-- JavaScript (Vue.js logic) -->
+
 
 <script setup>
-import { ref, onMounted } from 'vue'
-import { useRoute, useRouter } from 'vue-router'
+import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { useRouter } from 'vue-router'
+import { imageSrc } from '../Services/imageSrc'
 
-import StoreProductReviews from '@/components/StoreProductReviews.vue'
-
-const route = useRoute()
 const router = useRouter()
 
 const API_URL = 'http://localhost:3001/api'
 
-const product = ref(null)
+const products = ref([])
+const productRatings = ref({})
+const searchTerm = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
-const store = ref(null)
 
-// Edit and delete states
-const isEditing = ref(false)
-const saving = ref(false)
-const deleting = ref(false)
+let searchTimer = null
 
-// Categories for the edit form
-const categories = ref([])
+// Get the logged-in user's token
+const getToken = () => {
+  return sessionStorage.getItem('token')
+}
 
-// Editable product information
-const editForm = ref({
-  productCode: '',
-  name: '',
-  brandName: '',
-  description: '',
-  imageUrl: '',
-  price: '',
-  quantityAvailable: 0,
-  categoryId: ''
-})
-
-
-// Load product details
-async function loadProductDetails() {
+// Fetch products from the API
+const fetchProducts = async () => {
   loading.value = true
   errorMessage.value = ''
 
   try {
-    const token = sessionStorage.getItem('token')
+    const token = getToken()
 
     const response = await fetch(
-      `${API_URL}/products/${route.params.id}`,
+      `${API_URL}/products?q=${encodeURIComponent(searchTerm.value)}`,
       {
         headers: {
           Authorization: `Bearer ${token}`
@@ -53,633 +40,381 @@ async function loadProductDetails() {
       }
     )
 
-    const data = await response.json()
-
     if (!response.ok) {
-      throw new Error(data.error || 'Unable to load product details.')
+      throw new Error('Unable to load products.')
     }
 
-    product.value = data
+    const data = await response.json()
+
+    products.value = Array.isArray(data)
+      ? data
+      : data.products || data.data || []
+
+    // Load ratings after products are loaded
+    await loadProductRatings(products.value)
 
   } catch (error) {
-    console.error(error)
-    errorMessage.value = error.message
+    console.error('Error fetching products:', error)
+    errorMessage.value = error.message || 'Something went wrong.'
   } finally {
     loading.value = false
   }
 }
 
+// Load reviews and calculate ratings for each product
+const loadProductRatings = async (productList) => {
+  const ratings = {}
 
-// Load categories for editing
-async function loadCategories() {
-  try {
-    const response = await fetch(`${API_URL}/categories`)
-    const data = await response.json()
+  await Promise.all(
+    productList.map(async (product) => {
+      try {
+        const response = await fetch(
+          `${API_URL}/reviews?productId=${product.id}`
+        )
 
-    if (!response.ok) {
-      throw new Error(data.error || 'Unable to load categories.')
-    }
+        if (!response.ok) {
+          ratings[product.id] = {
+            averageRating: 0,
+            reviewCount: 0
+          }
+          return
+        }
 
-    categories.value = data
+        const data = await response.json()
 
-  } catch (error) {
-    console.error('Category loading error:', error)
-    errorMessage.value = error.message
-  }
-}
+        const reviews = Array.isArray(data)
+          ? data
+          : data.reviews || []
 
+        const reviewCount = reviews.length
 
-// Open edit form and fill it with existing product information
-async function editProduct() {
-  await loadCategories()
+        const totalRating = reviews.reduce(
+          (total, review) => total + Number(review.rating || 0),
+          0
+        )
 
-  if (!product.value) return
+        const averageRating =
+          reviewCount > 0 ? totalRating / reviewCount : 0
 
-  editForm.value = {
-    productCode: product.value.productCode || '',
-    name: product.value.name || '',
-    brandName: product.value.brandName || product.value.brand || '',
-    description: product.value.description || '',
-    imageUrl: product.value.imageUrl || '',
-    price: product.value.price ?? '',
-    quantityAvailable: product.value.quantityAvailable ?? 0,
-    categoryId: String(
-      product.value.category?.id ||
-      product.value.categoryId ||
-      ''
-    )
-  }
+        ratings[product.id] = {
+          averageRating,
+          reviewCount
+        }
 
-  isEditing.value = true
-  errorMessage.value = ''
-}
+      } catch (error) {
+        console.error(
+          `Error loading reviews for product ${product.id}:`,
+          error
+        )
 
-
-// Cancel editing
-function cancelEdit() {
-  isEditing.value = false
-  errorMessage.value = ''
-}
-
-
-// Save updated product information
-async function saveProduct() {
-  errorMessage.value = ''
-
-  if (
-    !editForm.value.productCode.trim() ||
-    !editForm.value.name.trim() ||
-    !editForm.value.brandName.trim() ||
-    !editForm.value.description.trim() ||
-    editForm.value.price === '' ||
-    editForm.value.categoryId === ''
-  ) {
-    errorMessage.value = 'Please complete all required fields.'
-    return
-  }
-
-  if (
-    !Number.isFinite(Number(editForm.value.price)) ||
-    Number(editForm.value.price) <= 0
-  ) {
-    errorMessage.value = 'Price must be greater than zero.'
-    return
-  }
-
-  if (
-    !Number.isInteger(Number(editForm.value.quantityAvailable)) ||
-    Number(editForm.value.quantityAvailable) < 0
-  ) {
-    errorMessage.value = 'Quantity must be a whole number of zero or greater.'
-    return
-  }
-
-  // Validate image URL if provided
-  if (editForm.value.imageUrl.trim()) {
-    try {
-      const url = new URL(editForm.value.imageUrl.trim())
-
-      if (!['http:', 'https:'].includes(url.protocol)) {
-        throw new Error()
-      }
-    } catch {
-      errorMessage.value = 'Please enter a valid image URL.'
-      return
-    }
-  }
-
-  const token = sessionStorage.getItem('token')
-
-  if (!token) {
-    errorMessage.value = 'Please log in again.'
-    return
-  }
-
-  saving.value = true
-
-  try {
-    const updatedProduct = {
-      productCode: editForm.value.productCode.trim(),
-      name: editForm.value.name.trim(),
-      brandName: editForm.value.brandName.trim(),
-      description: editForm.value.description.trim(),
-      imageUrl: editForm.value.imageUrl.trim() || null,
-      price: Number(editForm.value.price),
-      quantityAvailable: Number(editForm.value.quantityAvailable),
-      categoryId: Number(editForm.value.categoryId)
-    }
-
-    const response = await fetch(
-      `${API_URL}/products/${route.params.id}`,
-      {
-        method: 'PUT',
-        headers: {
-          'Content-Type': 'application/json',
-          Authorization: `Bearer ${token}`
-        },
-        body: JSON.stringify(updatedProduct)
-      }
-    )
-
-    const data = await response.json()
-
-    if (!response.ok) {
-      const message = Array.isArray(data.errors)
-        ? data.errors.join(', ')
-        : data.error || 'Unable to update product.'
-
-      throw new Error(message)
-    }
-
-    isEditing.value = false
-
-    // Reload the latest product information
-    await loadProductDetails()
-
-  } catch (error) {
-    console.error(error)
-    errorMessage.value = error.message
-  } finally {
-    saving.value = false
-  }
-}
-
-
-// Delete product
-async function deleteProduct() {
-  const confirmed = window.confirm(
-    `Are you sure you want to delete "${product.value.name}"? This action cannot be undone.`
-  )
-
-  if (!confirmed) return
-
-  const token = sessionStorage.getItem('token')
-
-  if (!token) {
-    errorMessage.value = 'Please log in again.'
-    return
-  }
-
-  deleting.value = true
-  errorMessage.value = ''
-
-  try {
-    const response = await fetch(
-      `${API_URL}/products/${route.params.id}`,
-      {
-        method: 'DELETE',
-        headers: {
-          Authorization: `Bearer ${token}`
+        ratings[product.id] = {
+          averageRating: 0,
+          reviewCount: 0
         }
       }
-    )
+    })
+  )
 
-    if (!response.ok) {
-      const data = await response.json()
-      throw new Error(data.error || 'Unable to delete product.')
-    }
+  productRatings.value = ratings
+}
 
-    // Return to store dashboard
-    router.push('/store-dashboard')
-
-  } catch (error) {
-    console.error(error)
-    errorMessage.value = error.message
-  } finally {
-    deleting.value = false
+// Get rating information for a product
+const getRating = (productId) => {
+  return productRatings.value[productId] || {
+    averageRating: 0,
+    reviewCount: 0
   }
 }
 
+// Generate five stars based on the average rating
+const getStars = (productId) => {
+  const rating = getRating(productId)
 
-// Return to store dashboard
-function goBack() {
-  router.push('/store-dashboard')
+  const roundedRating = Math.round(rating.averageRating)
+
+  return Array.from(
+    { length: 5 },
+    (_, index) => index < roundedRating
+  )
 }
 
+// Navigate to store product details
+const viewProduct = (product) => {
+  if (!product?.id) {
+    console.error('Product ID is missing:', product)
+    return
+  }
+
+  router.push(`/store/products/${product.id}`)
+}
+
+// Navigate to Add Product page
+const goToAddProduct = () => {
+  router.push('/add-product')
+}
+
+// Search products
+watch(searchTerm, () => {
+  clearTimeout(searchTimer)
+
+  searchTimer = setTimeout(() => {
+    fetchProducts()
+  }, 400)
+})
+
+// Clear search
+const clearSearch = () => {
+  searchTerm.value = ''
+}
 
 // Logout
-function logout() {
+const logout = () => {
   sessionStorage.removeItem('token')
   sessionStorage.removeItem('user')
 
   router.push('/')
 }
 
-
-// Load initial information
+// Load products when page opens
 onMounted(() => {
-  try {
-    store.value = JSON.parse(
-      sessionStorage.getItem('user') || 'null'
-    )
-  } catch {
-    store.value = null
-  }
+  fetchProducts()
+})
 
-  loadProductDetails()
+// Clear search timer when leaving the page
+onUnmounted(() => {
+  clearTimeout(searchTimer)
 })
 </script>
 
 
-<!-- Vue Template -->
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+<!-- Vue html template -->
 
 <template>
-  <div class="store-product-page">
+  <div class="store-dashboard">
 
     <!-- Navigation -->
-    <nav class="navbar store-navbar">
-      <div class="container navbar-content">
+    <nav class="dashboard-navbar">
+      <div class="navbar-content">
 
-        <router-link to="/store-dashboard" class="brand-name">
-          Search <span>N' Go</span>
-        </router-link>
+        <div class="brand">
+          <h2>Search N' Go</h2>
+          <span>Store Dashboard</span>
+        </div>
 
-        <div class="nav-right">
-
-          <span class="welcome-user">
-            Welcome, {{ store?.firstName || 'Store' }}
-          </span>
-
-          <button class="back-button" @click="goBack">
-            <i class="bi bi-arrow-left"></i>
-            Dashboard
+        <div class="navbar-actions">
+          <button
+            class="add-product-btn"
+            @click="goToAddProduct"
+          >
+            + Add Product
           </button>
 
-          <button class="logout-button" @click="logout">
-            <i class="bi bi-box-arrow-right"></i>
+          <button
+            class="logout-btn"
+            @click="logout"
+          >
             Logout
           </button>
-
         </div>
+
       </div>
     </nav>
 
+    <!-- Main Content -->
+    <main class="dashboard-container">
 
-    <main class="main-content">
+      <!-- Page Heading -->
+      <section class="page-heading">
+        <div>
+          <h1>Manage Your Products</h1>
+          <p>
+            View your products, check customer ratings, and manage your inventory.
+          </p>
+        </div>
+
+        <div class="product-count">
+          {{ products.length }} Products
+        </div>
+      </section>
+
+      <!-- Search -->
+      <section class="search-section">
+        <div class="search-box">
+          <span class="search-icon">⌕</span>
+
+          <input
+            v-model="searchTerm"
+            type="text"
+            placeholder="Search products by name, brand, or description..."
+          />
+
+          <button
+            v-if="searchTerm"
+            class="clear-search"
+            @click="clearSearch"
+          >
+            Clear
+          </button>
+        </div>
+      </section>
 
       <!-- Loading -->
-      <div v-if="loading" class="status-message">
-        <div class="spinner"></div>
-        <p>Loading product details...</p>
+      <div v-if="loading" class="message">
+        <p>Loading products...</p>
       </div>
 
-
       <!-- Error -->
-      <div v-else-if="errorMessage && !product" class="error-message">
-        <i class="bi bi-exclamation-circle"></i>
-        <p>{{ errorMessage }}</p>
+      <div v-else-if="errorMessage" class="error-message">
+        {{ errorMessage }}
 
-        <button class="back-button" @click="goBack">
-          Return to Dashboard
+        <button @click="fetchProducts">
+          Try Again
         </button>
       </div>
 
+      <!-- No Products -->
+      <div
+        v-else-if="products.length === 0"
+        class="empty-state"
+      >
+        <h3>No products found</h3>
 
-      <!-- Product Details -->
-      <template v-else-if="product">
+        <p>
+          There are no products to display. Try another search or add a new product.
+        </p>
 
-        <div class="breadcrumb">
-          <span @click="goBack">Go back</span>
-        </div>
+        <button
+          class="add-product-btn"
+          @click="goToAddProduct"
+        >
+          Add Your First Product
+        </button>
+      </div>
 
+      <!-- Product List -->
+      <section v-else class="products-grid">
 
-        <!-- Error message -->
-        <div v-if="errorMessage" class="error-message">
-          <i class="bi bi-exclamation-circle"></i>
-          {{ errorMessage }}
-        </div>
+        <article
+          v-for="product in products"
+          :key="product.id"
+          class="product-card"
+        >
 
-
-        <!-- Edit Product Form -->
-        <section v-if="isEditing" class="edit-product-card">
-
-          <div class="edit-heading">
-            <h2>
-              <i class="bi bi-pencil-square"></i>
-              Edit Product
-            </h2>
-            <p>Update your product information below.</p>
-          </div>
-
-
-          <form @submit.prevent="saveProduct">
-
-            <div class="edit-form-grid">
-
-              <div class="edit-form-group">
-                <label>Product Code</label>
-                <input
-                  v-model="editForm.productCode"
-                  type="text"
-                  required
-                />
-              </div>
-
-              <div class="edit-form-group">
-                <label>Product Name</label>
-                <input
-                  v-model="editForm.name"
-                  type="text"
-                  required
-                />
-              </div>
-
-              <div class="edit-form-group">
-                <label>Brand Name</label>
-                <input
-                  v-model="editForm.brandName"
-                  type="text"
-                  required
-                />
-              </div>
-
-              <div class="edit-form-group">
-                <label>Category</label>
-                <select
-                  v-model="editForm.categoryId"
-                  required
-                >
-                  <option value="" disabled>
-                    Select a category
-                  </option>
-
-                  <option
-                    v-for="category in categories"
-                    :key="category.id"
-                    :value="String(category.id)"
-                  >
-                    {{ category.name }}
-                  </option>
-                </select>
-              </div>
-
-              <div class="edit-form-group full-width">
-                <label>Description</label>
-                <textarea
-                  v-model="editForm.description"
-                  rows="4"
-                  required
-                ></textarea>
-              </div>
-
-              <div class="edit-form-group full-width">
-                <label>Product Image URL (Optional)</label>
-                <input
-                  v-model="editForm.imageUrl"
-                  type="url"
-                  placeholder="https://example.com/product-image.jpg"
-                />
-                <small>Paste a direct link to the product image.</small>
-              </div>
-
-              <div class="edit-form-group">
-                <label>Price ($)</label>
-                <input
-                  v-model="editForm.price"
-                  type="number"
-                  min="0.01"
-                  step="0.01"
-                  required
-                />
-              </div>
-
-              <div class="edit-form-group">
-                <label>Available Quantity</label>
-                <input
-                  v-model.number="editForm.quantityAvailable"
-                  type="number"
-                  min="0"
-                  step="1"
-                  required
-                />
-              </div>
-
-            </div>
-
-
-            <!-- Edit Form Buttons -->
-            <div class="edit-form-actions">
-
-              <button
-                type="button"
-                class="cancel-edit-button"
-                @click="cancelEdit"
-                :disabled="saving"
-              >
-                Cancel
-              </button>
-
-              <button
-                type="submit"
-                class="save-product-button"
-                :disabled="saving"
-              >
-                <i class="bi bi-check-lg"></i>
-                {{ saving ? 'Saving...' : 'Save Changes' }}
-              </button>
-
-            </div>
-
-          </form>
-
-        </section>
-
-
-        <!-- Normal Product Details -->
-        <section v-else class="product-card">
-
-          <!-- Product Image -->
-          <div class="product-image-section">
-
+          <!-- Clickable Product Image -->
+          <div
+            class="product-image"
+            @click="viewProduct(product)"
+          >
             <img
-              v-if="product.imageUrl"
-              :src="product.imageUrl"
+              :src="imageSrc(product.imageUrl) || '/placeholder.png'"
               :alt="product.name"
-              class="product-image"
             />
-
-            <div v-else class="image-placeholder">
-              <i class="bi bi-image"></i>
-              <span>Product Image</span>
-              <small>Image coming soon</small>
-            </div>
-
           </div>
-
 
           <!-- Product Information -->
-          <div class="product-information">
+          <div class="product-info">
 
-            <div class="product-category">
-              {{
-                product.category?.name ||
-                product.category?.categoryName ||
-                'General Product'
-              }}
-            </div>
-
-            <p class="product-brand">
-              {{ product.brandName || product.brand || 'Brand' }}
+            <!-- Clickable Brand -->
+            <p
+              class="product-brand clickable-text"
+              @click="viewProduct(product)"
+            >
+              {{ product.brandName || product.brand || 'No Brand' }}
             </p>
 
-            <h1 class="product-name">
+            <!-- Clickable Product Name -->
+            <h3
+              class="product-name clickable-text"
+              @click="viewProduct(product)"
+            >
               {{ product.name }}
-            </h1>
+            </h3>
 
-            <div class="product-price">
+            <p class="product-description">
+              {{ product.description }}
+            </p>
+
+            <!-- Price -->
+            <p class="product-price">
               ${{ Number(product.price || 0).toFixed(2) }}
-            </div>
+            </p>
 
+            <!-- Customer Ratings -->
+            <div class="rating-section">
 
-            <!-- Stock Status -->
-            <div class="stock-status">
-
-              <span
-                v-if="Number(product.quantityAvailable) > 0"
-                class="in-stock"
+              <div
+                v-if="getRating(product.id).reviewCount > 0"
+                class="rating-content"
               >
-                <i class="bi bi-check-circle-fill"></i>
-                In Stock
-              </span>
+                <div class="stars">
+                  <span
+                    v-for="(filled, index) in getStars(product.id)"
+                    :key="index"
+                    :class="{ filled: filled }"
+                  >
+                    ★
+                  </span>
+                </div>
 
-              <span v-else class="out-of-stock">
-                <i class="bi bi-x-circle-fill"></i>
-                Out of Stock
-              </span>
+                <span class="rating-number">
+                  {{ getRating(product.id).averageRating.toFixed(1) }}
+                </span>
 
-              <span
-                v-if="Number(product.quantityAvailable) > 0"
-                class="stock-quantity"
-              >
-                {{ product.quantityAvailable }} available
-              </span>
+                <span class="review-count">
+                  ({{ getRating(product.id).reviewCount }}
+                  {{ getRating(product.id).reviewCount === 1 ? 'review' : 'reviews' }})
+                </span>
+              </div>
 
-            </div>
-
-
-            <div class="product-divider"></div>
-
-
-            <!-- Description -->
-            <div class="product-description">
-              <h3>Product Description</h3>
-
-              <p>
-                {{
-                  product.description ||
-                  'No product description is available.'
-                }}
+              <p v-else class="no-reviews">
+                No reviews yet
               </p>
-            </div>
-
-
-            <!-- Additional Information -->
-            <div class="product-information-list">
-
-              <div class="information-row">
-                <span>Product Code</span>
-                <strong>{{ product.productCode || 'N/A' }}</strong>
-              </div>
-
-              <div class="information-row">
-                <span>Brand</span>
-                <strong>
-                  {{ product.brandName || product.brand || 'N/A' }}
-                </strong>
-              </div>
-
-              <div class="information-row">
-                <span>Category</span>
-                <strong>
-                  {{
-                    product.category?.name ||
-                    product.category?.categoryName ||
-                    'N/A'
-                  }}
-                </strong>
-              </div>
-
-              <div class="information-row">
-                <span>Availability</span>
-                <strong>
-                  {{
-                    Number(product.quantityAvailable) > 0
-                      ? 'Available'
-                      : 'Out of Stock'
-                  }}
-                </strong>
-              </div>
 
             </div>
 
-
-            <!-- Store Information -->
-            <div class="store-note">
-              <i class="bi bi-shop"></i>
-              <span>
-                You are viewing your product as a store owner.
+            <!-- Stock Information -->
+            <div class="stock-section">
+              <span
+                :class="Number(product.quantityAvailable) > 0
+                  ? 'in-stock'
+                  : 'out-of-stock'"
+              >
+                {{
+                  Number(product.quantityAvailable) > 0
+                    ? `In Stock (${product.quantityAvailable})`
+                    : 'Out of Stock'
+                }}
               </span>
             </div>
 
-
-            <!-- Edit and Delete Buttons -->
-            <div class="product-action-buttons">
-
-              <button
-                class="edit-product-button"
-                @click="editProduct"
-                :disabled="deleting"
-              >
-                <i class="bi bi-pencil-square"></i>
-                Edit Product
-              </button>
-
-              <button
-                class="delete-product-button"
-                @click="deleteProduct"
-                :disabled="deleting"
-              >
-                <i class="bi bi-trash"></i>
-                {{ deleting ? 'Deleting...' : 'Delete Product' }}
-              </button>
-
-            </div>
+            <!-- View Details -->
+            <button
+              class="view-details-btn"
+              @click="viewProduct(product)"
+            >
+              View Details
+            </button>
 
           </div>
+        </article>
 
-        </section>
-
-
-        <!-- Customer Reviews -->
-        <section v-if="!isEditing" class="reviews-section">
-
-          <StoreProductReviews
-            :product-id="Number(product.id)"
-          />
-
-        </section>
-
-      </template>
+      </section>
 
     </main>
 
@@ -687,136 +422,6 @@ onMounted(() => {
 </template>
 
 
-<!-- CSS -->
-<style src="@/assets/StoreProductDetailsView.css" scoped></style>
+<!-- css link-->
 
-<style scoped>
-/* Edit Product Card */
-.edit-product-card {
-  background: white;
-  padding: 30px;
-  border-radius: 14px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
-  margin-bottom: 30px;
-}
-
-.edit-heading {
-  margin-bottom: 25px;
-}
-
-.edit-heading h2 {
-  font-size: 24px;
-  font-weight: 700;
-  margin-bottom: 8px;
-}
-
-.edit-heading p {
-  color: #777;
-}
-
-.edit-form-grid {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  gap: 20px;
-}
-
-.edit-form-group {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.edit-form-group label {
-  font-weight: 600;
-  color: #333;
-}
-
-.edit-form-group input,
-.edit-form-group select,
-.edit-form-group textarea {
-  width: 100%;
-  padding: 12px;
-  border: 1px solid #ddd;
-  border-radius: 7px;
-  font-size: 14px;
-  outline: none;
-}
-
-.edit-form-group input:focus,
-.edit-form-group select:focus,
-.edit-form-group textarea:focus {
-  border-color: #2878d0;
-}
-
-.edit-form-group small {
-  color: #777;
-}
-
-.full-width {
-  grid-column: 1 / -1;
-}
-
-.edit-form-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 12px;
-  margin-top: 25px;
-}
-
-.edit-form-actions button,
-.product-action-buttons button {
-  padding: 11px 18px;
-  border: none;
-  border-radius: 7px;
-  cursor: pointer;
-  font-weight: 600;
-}
-
-.cancel-edit-button {
-  background: #eee;
-  color: #333;
-}
-
-.save-product-button,
-.edit-product-button {
-  background: #2878d0;
-  color: white;
-}
-
-.delete-product-button {
-  background: #dc3545;
-  color: white;
-}
-
-.product-action-buttons {
-  display: flex;
-  gap: 12px;
-  margin-top: 25px;
-}
-
-.product-action-buttons button:disabled,
-.edit-form-actions button:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-@media (max-width: 650px) {
-  .edit-form-grid {
-    grid-template-columns: 1fr;
-  }
-
-  .full-width {
-    grid-column: auto;
-  }
-
-  .product-action-buttons,
-  .edit-form-actions {
-    flex-direction: column;
-  }
-
-  .product-action-buttons button,
-  .edit-form-actions button {
-    width: 100%;
-  }
-}
-</style>
+<style src="@/assets/StoreDashboard.css" scoped></style>

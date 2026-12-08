@@ -1,8 +1,8 @@
-
 <script setup>
 import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 import { addToCart } from '../Services/cartService'
+import { imageSrc } from '../Services/imageSrc'
 
 
 const router = useRouter()
@@ -318,7 +318,7 @@ function logout() {
 
               <img
                 v-if="product.imageUrl"
-                :src="product.imageUrl"
+                :src="imageSrc(product.imageUrl)"
                 :alt="product.name"
                 class="product-image"
               />

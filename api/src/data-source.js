@@ -17,6 +17,9 @@ const AppDataSource = new DataSource({
     username: process.env.DB_USER || 'root',
     password: process.env.DB_PASSWORD || '',
     database: process.env.DB_NAME || 'SearchNGoAPI',
+    extra: {
+        allowPublicKeyRetrieval: process.env.DB_HOST === 'localhost' || !process.env.DB_HOST
+    },
     // Builds and updates the tables from the entities. Fine for development.
     synchronize: true,
     entities: [CategorySchema, ProductSchema, UserSchema, ReviewSchema]

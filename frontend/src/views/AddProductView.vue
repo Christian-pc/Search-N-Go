@@ -1,6 +1,5 @@
-```vue
 <script setup>
-import { ref, onMounted } from 'vue'
+import { ref, onMounted, onUnmounted } from 'vue'
 import { useRouter } from 'vue-router'
 
 import {
@@ -11,6 +10,8 @@ import {
   BFormSelect,
   BAlert
 } from 'bootstrap-vue-next'
+
+import { checkImageFile } from '../Services/imageSrc'
 
 const router = useRouter()
 const API_URL = 'http://localhost:3001/api'
@@ -24,6 +25,11 @@ const imageUrl = ref('')
 const price = ref('')
 const quantityAvailable = ref(0)
 const categoryId = ref('')
+
+// Picture file chosen from the computer (takes priority over a pasted link)
+const imageFile = ref(null)
+const imagePreview = ref('')
+const imageInput = ref(null)
 
 // Categories
 const categories = ref([])
@@ -79,6 +85,38 @@ async function loadCategories() {
 }
 
 
+// Called when a picture file is chosen: checks it and shows a preview
+function onImageSelected(event) {
+  const file = event.target.files[0] || null
+  errorMessage.value = ''
+
+  if (file) {
+    const problem = checkImageFile(file)
+    if (problem) {
+      errorMessage.value = problem
+      clearImageFile()
+      return
+    }
+  }
+
+  setPreview(file)
+  imageFile.value = file
+}
+
+// Shows a preview of the chosen file, freeing the previous preview's memory
+function setPreview(file) {
+  if (imagePreview.value) URL.revokeObjectURL(imagePreview.value)
+  imagePreview.value = file ? URL.createObjectURL(file) : ''
+}
+
+// Removes the chosen file and empties the file input
+function clearImageFile() {
+  imageFile.value = null
+  setPreview(null)
+  if (imageInput.value) imageInput.value.value = ''
+}
+
+
 // Add product
 async function addProduct() {
   errorMessage.value = ''
@@ -112,8 +150,8 @@ async function addProduct() {
     return
   }
 
-  // Validate image URL if provided
-  if (imageUrl.value.trim()) {
+  // Validate image URL if provided (a chosen file is used instead of the link)
+  if (!imageFile.value && imageUrl.value.trim()) {
     try {
       const url = new URL(imageUrl.value.trim())
 
@@ -137,26 +175,30 @@ async function addProduct() {
   loading.value = true
 
   try {
-    // Prepare product information
-    const productData = {
-      productCode: productCode.value.trim(),
-      name: name.value.trim(),
-      brandName: brandName.value.trim(),
-      description: description.value.trim(),
-      imageUrl: imageUrl.value.trim() || null,
-      price: Number(price.value),
-      quantityAvailable: Number(quantityAvailable.value),
-      categoryId: Number(categoryId.value)
+    // Prepare product information as a form, so a picture file can be included
+    const productData = new FormData()
+    productData.append('productCode', productCode.value.trim())
+    productData.append('name', name.value.trim())
+    productData.append('brandName', brandName.value.trim())
+    productData.append('description', description.value.trim())
+    productData.append('price', String(Number(price.value)))
+    productData.append('quantityAvailable', String(Number(quantityAvailable.value)))
+    productData.append('categoryId', String(Number(categoryId.value)))
+
+    if (imageFile.value) {
+      productData.append('image', imageFile.value)
+    } else if (imageUrl.value.trim()) {
+      productData.append('imageUrl', imageUrl.value.trim())
     }
 
-    // Send product information to the API
+    // Send product information to the API.
+    // No Content-Type header: the browser sets it for forms, including the file boundary.
     const response = await fetch(`${API_URL}/products`, {
       method: 'POST',
       headers: {
-        'Content-Type': 'application/json',
         'Authorization': `Bearer ${token}`
       },
-      body: JSON.stringify(productData)
+      body: productData
     })
 
     const data = await response.json()
@@ -178,6 +220,7 @@ async function addProduct() {
     brandName.value = ''
     description.value = ''
     imageUrl.value = ''
+    clearImageFile()
     price.value = ''
     quantityAvailable.value = 0
     categoryId.value = ''
@@ -201,6 +244,11 @@ onMounted(() => {
   if (checkStoreAccess()) {
     loadCategories()
   }
+})
+
+// Free the preview's memory when leaving the page
+onUnmounted(() => {
+  setPreview(null)
 })
 </script>
 
@@ -328,20 +376,47 @@ onMounted(() => {
               ></textarea>
             </BFormGroup>
 
-            <!-- Product Image URL -->
+            <!-- Product Image: upload a file, or paste a link -->
             <BFormGroup
-              label="Product Image URL (Optional)"
+              label="Product Image (Optional)"
               class="custom-group"
             >
-              <BFormInput
-                v-model="imageUrl"
-                type="url"
-                placeholder="https://example.com/product-image.jpg"
+              <input
+                ref="imageInput"
+                type="file"
+                class="form-control"
+                accept="image/jpeg,image/png,image/webp,image/gif"
+                @change="onImageSelected"
               />
 
               <small class="field-note">
-                Paste a direct link to the product image.
+                JPG, PNG, WEBP or GIF, up to 2 MB.
               </small>
+
+              <div v-if="imagePreview" class="mt-2">
+                <img
+                  :src="imagePreview"
+                  alt="Selected product image"
+                  style="max-width: 200px; max-height: 150px; object-fit: contain; border-radius: 6px;"
+                />
+                <div>
+                  <button
+                    type="button"
+                    class="btn btn-link btn-sm px-0"
+                    @click="clearImageFile"
+                  >
+                    Remove picture
+                  </button>
+                </div>
+              </div>
+
+              <BFormInput
+                v-model="imageUrl"
+                type="url"
+                class="mt-2"
+                placeholder="Or paste a link: https://example.com/product-image.jpg"
+                :disabled="!!imageFile"
+              />
             </BFormGroup>
 
           </div>

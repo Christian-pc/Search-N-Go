@@ -3,7 +3,17 @@
  * Defines the table columns (TypeORM) and the validation rules (class-validator).
  */
 const { EntitySchema } = require('typeorm');
-const { IsInt, IsNotEmpty, IsNumber, IsOptional, IsUrl, Length, MaxLength, Min } = require('class-validator');
+const { IsInt, IsNotEmpty, IsNumber, IsOptional, isURL, Length, MaxLength, Min, ValidateBy } = require('class-validator');
+
+// A picture saved by the upload middleware, such as /uploads/3f2a....jpg
+const UPLOADED_IMAGE_PATH = /^\/uploads\/[\w-]+\.(jpg|png|webp|gif)$/;
+
+/** True for an uploaded picture's path or for a full http/https link to a picture elsewhere. */
+function isImageLocation(value) {
+    if (typeof value !== 'string') return false;
+    return UPLOADED_IMAGE_PATH.test(value)
+        || isURL(value, { protocols: ['http', 'https'], require_protocol: true });
+}
 
 // Plain class that TypeORM fills with row data and class-validator checks
 class Product {}
@@ -20,11 +30,11 @@ Length(1, 100, { message: 'Brand name must be 1 to 100 characters' })(Product.pr
 
 IsOptional()(Product.prototype, 'description');
 
-// The image is optional, but when given it must be a full http or https link
+// The image is optional. When given it is either an uploaded picture or a full http/https link.
 IsOptional()(Product.prototype, 'imageUrl');
-IsUrl(
-    { protocols: ['http', 'https'], require_protocol: true },
-    { message: 'Image must be a full link starting with http:// or https://' }
+ValidateBy(
+    { name: 'isImageLocation', validator: { validate: isImageLocation } },
+    { message: 'Image must be an uploaded picture or a full link starting with http:// or https://' }
 )(Product.prototype, 'imageUrl');
 MaxLength(255, { message: 'Image link must be 255 characters or fewer' })(Product.prototype, 'imageUrl');
 
