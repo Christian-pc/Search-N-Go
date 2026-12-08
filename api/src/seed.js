@@ -1,11 +1,18 @@
 /**
  * Seed script: wipes the API database and fills it with sample data.
  * Run from the api folder with: npm run seed
+ *
+ * Product pictures: put photos in the seed-images folder (next to this file), named by
+ * product code, such as MLK-001.jpg or EGG-112.png. Each one is copied into the uploads
+ * folder and used as that product's picture. Products without a photo get a placeholder.
  */
 require('dotenv').config();
 require('reflect-metadata');
+const fs = require('fs');
+const path = require('path');
 const bcrypt = require('bcryptjs');
 const { AppDataSource } = require('./data-source');
+const { UPLOAD_DIR } = require('./middleware/upload');
 const { CategorySchema } = require('./entity/Category');
 const { ProductSchema } = require('./entity/Product');
 const { ReviewSchema } = require('./entity/Review');
@@ -58,7 +65,8 @@ const SAMPLE_REVIEWS = [
     { productCode: 'MLK-001', email: 'alex@example.com', rating: 5, reviewText: 'Always fresh and a good price.' },
     { productCode: 'MLK-001', email: 'priya@example.com', rating: 4, reviewText: 'Good milk, wish it came in bigger sizes.' },
     { productCode: 'MLK-001', email: 'jordan@example.com', rating: 5, reviewText: 'Stays fresh well past the date.' },
-    { productCode: 'EGG-112', email: 'customer@example.com', rating: 4, reviewText: 'Great eggs, but they sell out fast.' },    { productCode: 'EGG-112', email: 'alex@example.com', rating: 5, reviewText: 'Bright yolks and no broken shells in the carton.' },
+    { productCode: 'EGG-112', email: 'customer@example.com', rating: 4, reviewText: 'Great eggs, but they sell out fast.' },
+    { productCode: 'EGG-112', email: 'alex@example.com', rating: 5, reviewText: 'Bright yolks and no broken shells in the carton.' },
     { productCode: 'CHS-220', email: 'priya@example.com', rating: 5, reviewText: 'Sharp and creamy, perfect for sandwiches.' },
     { productCode: 'CHS-220', email: 'customer@example.com', rating: 4, reviewText: 'Tasty but a bit pricey.' },
     { productCode: 'YOG-305', email: 'jordan@example.com', rating: 3, reviewText: 'Good flavour, a little too sweet for me.' },
@@ -79,9 +87,53 @@ const SAMPLE_REVIEWS = [
     { productCode: 'TEA-502', email: 'jordan@example.com', rating: 2, reviewText: 'Weaker than I expected.' }
 ];
 
+const SEED_IMAGE_DIR = path.join(__dirname, 'seed-images');
+
+// Photo types the seed script accepts, and the extension each is saved with.
+// These match the picture rule in the Product entity (.jpeg is saved as .jpg).
+const SEED_IMAGE_EXTENSIONS = { '.jpg': '.jpg', '.jpeg': '.jpg', '.png': '.png', '.webp': '.webp', '.gif': '.gif' };
+
 /** Builds a placeholder picture link (placehold.co draws the product name on a plain image). */
 function placeholderImageUrl(productName) {
     return `https://placehold.co/400x300.png?text=${encodeURIComponent(productName)}`;
+}
+
+/** Deletes every file in the uploads folder. The database is wiped too, so nothing uses them. */
+function clearUploads() {
+    for (const entry of fs.readdirSync(UPLOAD_DIR, { withFileTypes: true })) {
+        if (entry.isFile()) {
+            fs.rmSync(path.join(UPLOAD_DIR, entry.name));
+        }
+    }
+}
+
+/** Maps each product code (in capitals) to its photo in seed-images, such as MLK-001 → MLK-001.jpg. */
+function findSeedImages() {
+    if (!fs.existsSync(SEED_IMAGE_DIR)) {
+        return {};
+    }
+    const photosByCode = {};
+    for (const fileName of fs.readdirSync(SEED_IMAGE_DIR)) {
+        const { name, ext } = path.parse(fileName);
+        if (SEED_IMAGE_EXTENSIONS[ext.toLowerCase()]) {
+            photosByCode[name.toUpperCase()] = fileName;
+        }
+    }
+    return photosByCode;
+}
+
+/**
+ * Copies a product's photo into the uploads folder and returns its imageUrl,
+ * or returns a placeholder link when the product has no photo.
+ */
+function productImageUrl(product, photosByCode) {
+    const photo = photosByCode[product.productCode.toUpperCase()];
+    if (!photo) {
+        return placeholderImageUrl(product.name);
+    }
+    const savedName = product.productCode + SEED_IMAGE_EXTENSIONS[path.extname(photo).toLowerCase()];
+    fs.copyFileSync(path.join(SEED_IMAGE_DIR, photo), path.join(UPLOAD_DIR, savedName));
+    return `/uploads/${savedName}`;
 }
 
 async function seed() {
@@ -104,16 +156,21 @@ async function seed() {
     );
     console.log(`Added ${savedUsers.length} users.`);
 
+    // Product pictures: start with an empty uploads folder, then copy in the seed photos
+    clearUploads();
+    const photosByCode = findSeedImages();
+
     // Products: each one is linked to its category by name
     const categoriesByName = Object.fromEntries(savedCategories.map((category) => [category.name, category]));
     const savedProducts = await AppDataSource.getRepository(ProductSchema).save(
         SAMPLE_PRODUCTS.map(({ categoryName, ...product }) => ({
             ...product,
-            imageUrl: placeholderImageUrl(product.name),
+            imageUrl: productImageUrl(product, photosByCode),
             category: categoriesByName[categoryName]
         }))
     );
-    console.log(`Added ${savedProducts.length} products.`);
+    const withPhotos = savedProducts.filter((product) => product.imageUrl.startsWith('/uploads/')).length;
+    console.log(`Added ${savedProducts.length} products (${withPhotos} with photos, the rest with placeholders).`);
 
     // Reviews: each one is linked to its product by code and to its author by email
     const productsByCode = Object.fromEntries(savedProducts.map((product) => [product.productCode, product]));

@@ -6,6 +6,7 @@ require('reflect-metadata');
 const express = require('express');
 const cors = require('cors');
 const { AppDataSource } = require('./data-source');
+const { UPLOAD_DIR } = require('./middleware/upload');
 const categoryRoutes = require('./routes/categories');
 const productRoutes = require('./routes/products');
 const authRoutes = require('./routes/auth');
@@ -16,6 +17,9 @@ const app = express();
 // Allow the Vue dev server to call this API, and read JSON request bodies
 app.use(cors({ origin: 'http://localhost:5173' }));
 app.use(express.json());
+
+// Uploaded product pictures, such as http://localhost:3001/uploads/<file name>.jpg
+app.use('/uploads', express.static(UPLOAD_DIR));
 
 app.use('/api/categories', categoryRoutes);
 app.use('/api/products', productRoutes);
